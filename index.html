@@ -80,8 +80,8 @@ body.drag #wl .dz{border-color:#d97724;background:#fff4e2}
 .creator{padding:6px 16px;border-radius:999px;background:#fffaf2;border:1px solid #dcc7ab;color:#685646;font-size:13px;font-weight:500;letter-spacing:.2px;box-shadow:0 3px 10px rgba(92,62,28,.07);display:inline-flex;align-items:center;gap:7px;user-select:none}
 .creator::before{content:"";width:7px;height:7px;border-radius:50%;background:#d97724;flex:none}
 .creator b{color:#241a12;font-weight:700}
-body:not(.has) #fab,body:not(.has) #dkb{background:#fffaf2;color:#2b2118;border-color:#dcc7ab;box-shadow:0 6px 18px rgba(92,62,28,.12);opacity:.85}
-body:not(.has) #fab:hover,body:not(.has) #dkb:hover{background:#fff2de;border-color:#d97724;opacity:1}
+body:not(.has) #fab,body:not(.has) #dkb,body:not(.has) #fsb{background:#fffaf2;color:#2b2118;border-color:#dcc7ab;box-shadow:0 6px 18px rgba(92,62,28,.12);opacity:.85}
+body:not(.has) #fab:hover,body:not(.has) #dkb:hover,body:not(.has) #fsb:hover{background:#fff2de;border-color:#d97724;opacity:1}
 
 /* ---- menu button & drawer ---- */
 #fab{position:fixed;left:14px;bottom:14px;z-index:50;width:40px;height:40px;border-radius:50%;padding:0;justify-content:center;opacity:.45;box-shadow:0 2px 10px #0006;transition:opacity .25s,background .12s}
@@ -160,10 +160,10 @@ body.bar-pin .pb{top:0;left:0;right:0;border-radius:0;border-width:0 0 1px}
 /* floating buttons */
 #fabs{position:fixed;left:14px;bottom:14px;z-index:50;display:flex;flex-direction:column;gap:10px}
 #fab{position:static}
-#fab,#dkb{width:42px;height:42px;border-radius:14px;padding:0;justify-content:center;background:var(--pn);border:1px solid var(--bd);box-shadow:0 6px 20px #0006}
-#dkb{opacity:.45;transition:opacity .25s,background .12s}
-body.dim #dkb{opacity:.18}#dkb:hover,body.near #dkb,#dkb:focus-visible{opacity:1}body.zen #dkb{opacity:0}body.zen.near #dkb{opacity:1}
-body.dopen #dkb{opacity:0;pointer-events:none}body #dkb.on{opacity:1;background:var(--ac)}
+#fab,#dkb,#fsb{width:42px;height:42px;border-radius:14px;padding:0;justify-content:center;background:var(--pn);border:1px solid var(--bd);box-shadow:0 6px 20px #0006}
+#dkb,#fsb{opacity:.45;transition:opacity .25s,background .12s}
+body.dim #dkb,body.dim #fsb{opacity:.18}#dkb:hover,body.near #dkb,#dkb:focus-visible,#fsb:hover,body.near #fsb,#fsb:focus-visible{opacity:1}body.zen #dkb,body.zen #fsb{opacity:0}body.zen.near #dkb,body.zen.near #fsb{opacity:1}
+body.dopen #dkb,body.dopen #fsb{opacity:0;pointer-events:none}body #dkb.on,body #fsb.on{opacity:1;background:var(--ac);color:#0b1020}
 /* top dock */
 #dock{position:fixed;left:0;right:0;top:0;z-index:40;margin:10px 14px;padding:12px;background:var(--pn);border:1px solid var(--bd);border-radius:16px;box-shadow:0 18px 50px #000a;max-height:76vh;overflow:auto;transform:translateY(-140%);visibility:hidden;transition:transform .28s cubic-bezier(.2,.8,.2,1),visibility 0s .28s}
 body.tabs-on #dock{top:34px}body.pin.dopen #dock{left:var(--dw)}body.dkon #dock{transform:none;visibility:visible;transition-delay:0s}
@@ -181,10 +181,10 @@ body.tabs-on #dock{top:34px}body.pin.dopen #dock{left:var(--dw)}body.dkon #dock{
 </style></head><body>
 
 <header id="tabs"><div id="tl"></div><button id="tadd" title="New tab (N)">+</button></header>
-<main id="stage"><div id="wl"><a class="more-proj" href="https://project-showcase-4kt.pages.dev" target="_blank" rel="noopener noreferrer"><i data-lucide="external-link">↗</i> View more projects</a><div class="dz"><h1>Open your study files</h1><p>Drop PDFs or images here (.pdf .jpg .png .webp). Up to 4 sit side by side in a tab — extra files open in a new tab.<br>Every option lives in the <b>menu button at the bottom-left</b> (<kbd>H</kbd>); per-document controls are in the button above it (<kbd>C</kbd>).<br>Search any feature with <kbd>Ctrl</kbd>+<kbd>K</kbd>.</p><button id="op">Choose files</button></div><div class="creator">by <b>Priyanto</b></div></div></main>
+<main id="stage"><div id="wl"><a class="more-proj" href="https://project-showcase-4kt.pages.dev" target="_blank" rel="noopener noreferrer"><i data-lucide="external-link">↗</i> View more projects</a><div class="dz"><h1>Open your study files</h1><p>Drop PDFs or images here (.pdf .jpg .png .webp). Up to 4 sit side by side in a tab — extra files open in a new tab.<br>Every option lives in the <b>menu button at the bottom-left</b> (<kbd>H</kbd>); per-document controls are in the button above it (<kbd>C</kbd>); toggle full browser screen with <kbd>M</kbd>.<br>Search any feature with <kbd>Ctrl</kbd>+<kbd>K</kbd>.</p><button id="op">Choose files</button></div><div class="creator">by <b>Priyanto</b></div></div></main>
 <div id="bcur"></div>
 
-<div id="fabs"><button id="dkb" title="Page controls (C)" aria-label="Page controls"><i data-lucide="panel-top">▤</i></button><button id="fab" title="Menu &amp; settings (H)" aria-label="Menu and settings"><i data-lucide="menu">☰</i></button></div>
+<div id="fabs"><button id="fsb" title="Fullscreen (M)" aria-label="Toggle fullscreen"><i data-lucide="maximize-2">⛶</i></button><button id="dkb" title="Page controls (C)" aria-label="Page controls"><i data-lucide="panel-top">▤</i></button><button id="fab" title="Menu &amp; settings (H)" aria-label="Menu and settings"><i data-lucide="menu">☰</i></button></div>
 <div id="tp" title="Timer — click to open"></div>
 <div id="scrim"></div>
 <section id="dock" aria-label="Page controls"><div class="dkh"><b>Page controls</b>
@@ -225,7 +225,7 @@ body.tabs-on #dock{top:34px}body.pin.dopen #dock{left:var(--dw)}body.dkon #dock{
    <label class="row"><span>Tab bar</span><select data-s="tabs"><option value="auto">When 2+ tabs</option><option value="always">Always</option><option value="hidden">Hidden</option></select></label>
    <label class="row"><span>Dim menu button while reading</span><input type="checkbox" class="sw" data-s="dim"></label>
    <label class="row"><span>Pin this menu beside documents</span><input type="checkbox" class="sw" data-s="pin"></label>
-   <div class="bt"><button data-c="zen"><i data-lucide="eye-off">◌</i> Focus mode</button><button data-c="theme"><i data-lucide="sun-moon">◐</i> Theme</button></div></div></details>
+   <div class="bt"><button data-c="fullscreen"><i data-lucide="maximize-2">⛶</i> Fullscreen</button><button data-c="zen"><i data-lucide="eye-off">◌</i> Focus mode</button><button data-c="theme"><i data-lucide="sun-moon">◐</i> Theme</button></div></div></details>
   <details data-k="study"><summary>Study tools</summary><div class="dc">
    <label class="row"><span>Focus minutes</span><input type="number" min="1" max="180" data-s="focus" style="width:66px"></label>
    <label class="row"><span>Break minutes</span><input type="number" min="1" max="60" data-s="brk" style="width:66px"></label>
@@ -582,6 +582,7 @@ const CMDS=[
  ['menu','General','Open / close menu','H',()=>toggleDrawer()],
  ['pal','General','Search all features','Ctrl+K',()=>openPal()],
  ['keys','General','Show keyboard shortcuts','?',()=>openDrawer('keys')],
+ ['fullscreen','General','Toggle fullscreen (full browser screen)','M',()=>toggleFullscreen()],
  ['zen','General','Focus mode (hide all controls)','F',()=>zen()],
  ['theme','General','Dark / light theme','L',()=>{S.theme=S.theme==='light'?'dark':'light';saveS();apply()}],
  ['timer','General','Pomodoro timer & notes','T',()=>panel()],
@@ -603,7 +604,7 @@ const CMDS=[
  ['lastpage','Navigate','Last page','End',need(p=>goPage(p,p.n))],
  ['gopage','Navigate','Go to page…','Ctrl+G',need(()=>openPal('page '))],
  ['delpage','Navigate','Delete current page','',need(p=>delPage(p))],
- ['undopage','Navigate','Undo deleted page','',need(p=>undoDelPage(p))],
+ ['undopg','Navigate','Undo deleted page','',need(p=>undoDelPage(p))],
  ['search','Navigate','Search in document','Ctrl+F',need(p=>openSearch(p))],
  ['zin','View','Zoom in','=',need(p=>ACT.zi(p))],
  ['zout','View','Zoom out','-',need(p=>ACT.zo(p))],
@@ -634,7 +635,7 @@ function keyName(e){let k=e.key;if(e.altKey&&/^(Key|Digit)/.test(e.code))k=e.cod
 const PK={Ctrl:isMac?'⌘':'Ctrl',ArrowUp:'↑',ArrowDown:'↓',ArrowLeft:'←',ArrowRight:'→'};
 const pretty=k=>k?k.split('+').map(x=>PK[x]||x).join(' + '):'';
 function keysUI(){let g='',h='';CMDS.forEach(c=>{if(c.g!==g){g=c.g;h+=`<div class=kg>${g}</div>`}h+=`<div class=kr><span>${esc(c.l)}</span><button class=kb data-k="${c.id}">${KB[c.id]?esc(pretty(KB[c.id])):'<span class=mu>—</span>'}</button></div>`});
- h+='<div class=kg>Built-in</div>'+FIXED.map(([l,k])=>`<div class=kr><span>${l}</span><kbd>${k}</kbd></div>`).join('');$('#dkeys').innerHTML=h}
+ h+='<div class=kg>Built-in</div>'+FIXED.map(([l,k])=>`<div class=kr><span>${l}</span><kbd>${k}</kbd></div>`).join('');$('#dkeys').innerHTML=h;syncFullscreenUI()}
 let cap=null;
 $('#dkeys').onclick=e=>{const b=e.target.closest('.kb');if(!b)return;keysUI();cap=b.dataset.k;const nb=$(`.kb[data-k="${cap}"]`);nb.classList.add('cap');nb.textContent='Press a key…';nb.focus()};
 $('#kreset').onclick=()=>{KB=Object.fromEntries(CMDS.map(c=>[c.id,c.k]));LS.set('sv2_keys',{});keysUI();toast('Shortcuts reset')};
@@ -690,7 +691,20 @@ function setAllDocsFilter(idx){if(idx<0)return;all().forEach(p=>setFilter(p,idx)
 $('#dkallf').onchange=e=>setAllDocsFilter(+e.target.value);
 $('#drallf').onchange=e=>setAllDocsFilter(+e.target.value);
 
-/* ================= focus mode, timer, notes ================= */
+/* ================= browser fullscreen, focus mode, timer, notes ================= */
+const isFS=()=>!!(document.fullscreenElement||document.webkitFullscreenElement);
+function syncFullscreenUI(){const on=isFS(),b=$('#fsb');if(!b)return;b.classList.toggle('on',on);
+ const key=KB.fullscreen?` (${pretty(KB.fullscreen)})`:'';
+ b.title=(on?'Exit fullscreen':'Fullscreen')+key;b.setAttribute('aria-label',on?'Exit fullscreen':'Toggle fullscreen');
+ b.innerHTML=`<i data-lucide="${on?'minimize-2':'maximize-2'}">${on?'🗗':'⛶'}</i>`;ico()}
+async function toggleFullscreen(){try{
+ if(!isFS()){const el=document.documentElement;if(el.requestFullscreen)await el.requestFullscreen();else if(el.webkitRequestFullscreen)el.webkitRequestFullscreen()}
+ else{if(document.exitFullscreen)await document.exitFullscreen();else if(document.webkitExitFullscreen)document.webkitExitFullscreen()}}
+ catch(e){toast('Fullscreen blocked by browser — try pressing F11')}}
+document.addEventListener('fullscreenchange',syncFullscreenUI);
+document.addEventListener('webkitfullscreenchange',syncFullscreenUI);
+$('#fsb').onclick=toggleFullscreen;
+
 function zen(on=!B_.classList.contains('zen')){B_.classList.toggle('zen',on);tabsVis();if(on){closeDrawer();toast('Focus mode — press F or Esc to exit')}}
 const panel=()=>B_.classList.toggle('pl');$('#plx').onclick=panel;$('#tp').onclick=panel;
 let TM={s:0,r:0,i:0,m:0};
@@ -748,7 +762,7 @@ addEventListener('keydown',e=>{
  if(c){const mod=/^(Ctrl|Alt)/.test(k);if(ty)return;if(!mod&&!S.keys)return;e.preventDefault();c.r();return}
  if(ty||e.ctrlKey||e.metaKey||e.altKey)return;
  const p=A();if(p&&['ArrowDown','ArrowUp','PageDown','PageUp',' '].includes(e.key)){e.preventDefault();kscroll(p,e.key,e.shiftKey)}});
-let mmr=0;addEventListener('pointermove',e=>{if(mmr)return;const x=e.clientX,y=e.clientY;mmr=requestAnimationFrame(()=>{mmr=0;B_.classList.toggle('near',x<150&&y>innerHeight-150)})},{passive:true});
+let mmr=0;addEventListener('pointermove',e=>{if(mmr)return;const x=e.clientX,y=e.clientY;mmr=requestAnimationFrame(()=>{mmr=0;B_.classList.toggle('near',x<150&&y>innerHeight-180)})},{passive:true});
 
 /* ================= v3: fit preview, dock, accent ================= */
 const CDN='https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/',ACC=['#5b9dff','#e9a23b','#34c38f','#f0658b','#a678ff'];
