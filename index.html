@@ -38,6 +38,11 @@ input.ren{width:140px;padding:1px 4px}
 body.resizing{user-select:none;cursor:col-resize}body.resizing.resh{cursor:row-resize}body.resizing .pane{pointer-events:none}
 .pane{position:relative;min-width:0;min-height:0;overflow:hidden;background:var(--cv);display:flex;flex-direction:column}
 .ws.multi .pane.act::after{content:"";position:absolute;left:0;right:0;top:0;height:2px;background:var(--ac);opacity:.6;z-index:22;pointer-events:none}
+/* Single-pane full-screen mode (2-finger double-tap) */
+.ws.on.max{display:flex}
+.ws.max>.spl,.ws.max>.pane:not(.maxp){display:none}
+.ws.max>.pane.maxp{display:flex;flex:1 1 100%!important;width:100%;height:100%;grid-column:1/-1!important;grid-row:1/-1!important}
+.ws.max .pane.act::after{display:none}
 .vw{position:relative;flex:1;min-height:0;display:flex}
 .sc{flex:1;overflow:auto;position:relative;outline:0;scrollbar-width:thin;overscroll-behavior:none;will-change:scroll-position;transform:translateZ(0);-webkit-overflow-scrolling:touch}
 .sc::-webkit-scrollbar{width:11px;height:11px}.sc::-webkit-scrollbar-thumb{background:#0006;border-radius:8px;border:3px solid transparent;background-clip:padding-box}.sc::-webkit-scrollbar-thumb:hover{background-color:#000a}
@@ -343,15 +348,15 @@ function setAct(p){if(act===p)return;act=p;$$('.pane.act').forEach(e=>e.classLis
 const welcome=()=>B_.classList.toggle('has',!!(T&&T.P.length));
 function tabsVis(){B_.classList.toggle('tabs-on',!B_.classList.contains('zen')&&(S.tabs==='always'||(S.tabs==='auto'&&TABS.length>1)))}
 
-function newTab(go=true){const t={id:++tid,custom:'',P:[],grid:0,gx:.5,gy:.5,ws:document.createElement('div')};t.ws.className='ws';$('#stage').appendChild(t.ws);TABS.push(t);if(go)goTab(t);else renderTabs();return t}
+function newTab(go=true){const t={id:++tid,custom:'',P:[],grid:0,gx:.5,gy:.5,maxPane:null,ws:document.createElement('div')};t.ws.className='ws';$('#stage').appendChild(t.ws);TABS.push(t);if(go)goTab(t);else renderTabs();return t}
 function goTab(t){if(!t||t===T)return;
  $('#bcur').style.display='none';
  if(T){flushFits(T);T.P.forEach(p=>{p.keep=[p.sc.scrollTop,p.sc.scrollLeft];stopAnim(p)});T.ws.classList.remove('on')}
  T=t;t.ws.classList.add('on');
  requestAnimationFrame(()=>{t.P.forEach(p=>{if(p.keep){p.sc.scrollTop=p.keep[0];p.sc.scrollLeft=p.keep[1]}})});
- act=null;$$('.pane.act').forEach(e=>e.classList.remove('act'));setAct(t.P[0]||null);welcome();renderTabs();syncGlobalFilterUI();docUI()}
+ act=null;$$('.pane.act').forEach(e=>e.classList.remove('act'));setAct(t.maxPane&&t.P.includes(t.maxPane)?t.maxPane:(t.P[0]||null));welcome();renderTabs();syncGlobalFilterUI();docUI()}
 function closeTab(t){if(!t)return;if(t.P.length&&!confirm(`Close tab "${tabName(t)}" and its ${t.P.length} document(s)?`))return;
- [...t.P].forEach(p=>kill(p,true));t.ws.remove();const i=TABS.indexOf(t);TABS.splice(i,1);
+ t.maxPane=null;[...t.P].forEach(p=>kill(p,true));t.ws.remove();const i=TABS.indexOf(t);TABS.splice(i,1);
  if(!TABS.length){T=null;newTab(true)}else if(T===t){T=null;goTab(TABS[Math.min(i,TABS.length-1)])}renderTabs();syncGlobalFilterUI()}
 function cycleTab(d){if(TABS.length<2)return toast('Only one tab open — press N for a new tab');goTab(TABS[(TABS.indexOf(T)+d+TABS.length)%TABS.length]);if(!B_.classList.contains('tabs-on'))toast('Tab: '+tabName(T))}
 function renderTabs(){
@@ -363,8 +368,12 @@ function renameAt(el,t){const i=document.createElement('input');i.className='ren
  i.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')fin(1);if(e.key==='Escape')fin(0)};i.onblur=()=>fin(1);i.onclick=i.ondblclick=e=>e.stopPropagation()}
 
 /* ================= layout & splitters ================= */
-function sizes(t){const ws=t.ws;if(t.grid&&t.P.length===4){ws.style.gridTemplateColumns=`minmax(0,${t.gx}fr) 8px minmax(0,${1-t.gx}fr)`;ws.style.gridTemplateRows=`minmax(0,${t.gy}fr) 8px minmax(0,${1-t.gy}fr)`}else{ws.style.gridTemplateColumns=ws.style.gridTemplateRows='';t.P.forEach(p=>p.el.style.flex=`${p.w} 1 0px`)}}
+function sizes(t){const ws=t.ws,mx=t.maxPane&&t.P.includes(t.maxPane)&&t.P.length>1?t.maxPane:null;
+ ws.classList.toggle('max',!!mx);t.P.forEach(p=>p.el.classList.toggle('maxp',p===mx));
+ if(mx){ws.style.gridTemplateColumns=ws.style.gridTemplateRows='';return}
+ if(t.grid&&t.P.length===4){ws.style.gridTemplateColumns=`minmax(0,${t.gx}fr) 8px minmax(0,${1-t.gx}fr)`;ws.style.gridTemplateRows=`minmax(0,${t.gy}fr) 8px minmax(0,${1-t.gy}fr)`}else{ws.style.gridTemplateColumns=ws.style.gridTemplateRows='';t.P.forEach(p=>p.el.style.flex=`${p.w} 1 0px`)}}
 function layout(t=T){if(!t)return;const ws=t.ws,P=t.P,n=P.length,g=!!t.grid&&n===4,vis=t===T;
+ if(t.maxPane&&(!P.includes(t.maxPane)||n<2))t.maxPane=null;
  const st=P.map(p=>vis?[p.sc.scrollTop,p.sc.scrollLeft]:(p.keep||[0,0]));
  $$(':scope>.spl',ws).forEach(s=>s.remove());ws.classList.toggle('g',g);ws.classList.toggle('multi',n>1);
  P.forEach((p,i)=>{p.el.style.cssText=g?`grid-column:${i%2*2+1};grid-row:${(i>>1)*2+1}`:'';ws.appendChild(p.el);if(!g&&i<n-1)ws.appendChild(splitter(t,i))});
@@ -391,7 +400,55 @@ function drag(t,k,e,g){const cl=v=>Math.min(.88,Math.max(.12,v)),sn=v=>Math.abs(
  else{const a=t.P[k],b=t.P[k+1],sum=a.w+b.w,r=sn(cl((e.clientX-g.l)/Math.max(1,g.r-g.l)));a.w=sum*r;b.w=sum-a.w;
   if(dkOn()){t.P.forEach((p,idx)=>{const sl=$(`#dkc .dcd[data-p="${idx}"] .k-w`);if(sl){sl.value=p.w.toFixed(2);rf1(sl)}})}}
  sizes(t)}
-function toggleGrid(){if(!T)return;if(!T.grid&&T.P.length!==4){toast('The 2×2 grid needs exactly 4 documents in this tab');const g=$('#dgrid');if(g)g.checked=false;return}T.grid=T.grid?0:1;layout()}
+function toggleGrid(){if(!T)return;if(!T.grid&&T.P.length!==4){toast('The 2×2 grid needs exactly 4 documents in this tab');const g=$('#dgrid');if(g)g.checked=false;return}T.maxPane=null;T.grid=T.grid?0:1;layout()}
+
+/* Maximize a single PDF pane to full screen or restore all panes side by side */
+function toggleMaxPane(p){
+ const t=p&&p.tab;
+ if(!t||t!==T||t.P.length<2)return;
+ flushFits(t);
+ const saved=t.P.map(x=>{
+  stopAnim(x);
+  if(x.inr){cancelAnimationFrame(x.inr);x.inr=0}
+  return{p:x,top:x.sc.scrollTop,left:x.sc.scrollLeft};
+ });
+ const expanding=t.maxPane!==p;
+ if(expanding){
+  t.maxPane=p;
+  setAct(p);
+  sizes(t);
+  const s=saved.find(item=>item.p===p);
+  p.lastW=p.sc.clientWidth;p.lastH=p.sc.clientHeight;
+  p.sc.scrollTop=s.top;p.sc.scrollLeft=s.left;
+  p.zSyncing=1;p.syncing++;
+  try{
+   if(p.fit)zoom(p,fitScale(p,p.fit),p.fit);
+   else{updatePanPad(p);const cl=clampScroll(p,s.left,s.top);p.sc.scrollLeft=cl.x;p.sc.scrollTop=cl.y;syncPanCursor(p)}
+  }finally{
+   p.zSyncing=0;
+   requestAnimationFrame(()=>{p.syncing=Math.max(0,p.syncing-1)});
+  }
+  docUI();
+  toast(`Full screen: ${p.name} (2-finger double-tap to restore)`);
+ }else{
+  t.maxPane=null;
+  layout(t);
+  saved.forEach(({p:x,top,left})=>{
+   x.lastW=x.sc.clientWidth;x.lastH=x.sc.clientHeight;
+   x.sc.scrollTop=top;x.sc.scrollLeft=left;
+   x.zSyncing=1;x.syncing++;
+   try{
+    if(x.fit)zoom(x,fitScale(x,x.fit),x.fit);
+    else{updatePanPad(x);const cl=clampScroll(x,left,top);x.sc.scrollLeft=cl.x;x.sc.scrollTop=cl.y;syncPanCursor(x)}
+   }finally{
+    x.zSyncing=0;
+    requestAnimationFrame(()=>{x.syncing=Math.max(0,x.syncing-1)});
+   }
+  });
+  docUI();
+  toast('Restored all panes');
+ }
+}
 
 /* ================= documents ================= */
 async function mk(f,t){
@@ -682,6 +739,7 @@ function restoreClosed(){if(!CLOSED_DOCS.length)return toast('No recently closed
  const item=CLOSED_DOCS.pop();syncRestoreBtn();
  let t=TABS.includes(item.tab)?item.tab:T;
  if(!t||t.P.length>=4)t=newTab(false);
+ t.maxPane=null;
  const p=item.p;p.tab=t;p.stop=0;p.ready=0;p.lastW=0;p.lastH=0;p.resume=p.page;p.restored=1;p.pv=null;p.vis.clear();
  const G=$('.pgs',p.el);G.style.transform='';G.style.transformOrigin='';G.style.willChange='';p.sc.style.overflowX='';
  G.innerHTML='';p.pgs.forEach(g=>{g.done=0;G.appendChild(g.el)});p.ro.observe(p.sc);
@@ -696,7 +754,7 @@ function setFilter(p,i){p.filter=i;p.sc.style.setProperty('--f',FILT[i]);p.sc.cl
  if(dkOn()&&T){const kf=$(`#dkc .dcd[data-p="${T.P.indexOf(p)}"] .k-f`);if(kf)kf.selectedIndex=i}syncGlobalFilterUI()}
 function rotate(p){p.rot=(p.rot+90)%360;zoom(p,p.fit?fitScale(p,p.fit):p.scale,p.fit)}
 function kill(p,permanent=false){clearTimeout(p.pvt);stopAnim(p);$('#bcur').style.display='none';p.io.disconnect();p.ro.disconnect();p.stop=1;p.pgs.forEach(g=>{g.tok++;RQ.delete(g);try{g.task&&g.task.cancel()}catch(e){}});
- const t=p.tab,idx=t.P.indexOf(p);p.el.remove();t.P=t.P.filter(x=>x!==p);if(act===p)act=null;syncGlobalFilterUI();
+ const t=p.tab,idx=t.P.indexOf(p);p.el.remove();t.P=t.P.filter(x=>x!==p);if(t.maxPane===p||t.P.length<2)t.maxPane=null;if(act===p)act=null;syncGlobalFilterUI();
  if(permanent){try{p.pdf&&p.pdf.destroy()}catch(e){}if(p.url)URL.revokeObjectURL(p.url)}
  else{CLOSED_DOCS.push({p,tab:t,idx:Math.max(0,idx)});if(CLOSED_DOCS.length>10){const old=CLOSED_DOCS.shift();try{old.p.pdf&&old.p.pdf.destroy()}catch(e){}if(old.p.url)URL.revokeObjectURL(old.p.url)}syncRestoreBtn();toast(`Closed "${p.name}"`,'Undo',restoreClosed)}}
 function mv(p,d){const P=p.tab.P,i=P.indexOf(p),j=i+d;if(j<0||j>=P.length)return;[P[i],P[j]]=[P[j],P[i]];layout(p.tab)}
@@ -711,6 +769,7 @@ async function add(files,o={}){files=[...files].filter(f=>/\.(pdf|jpe?g|png|webp
  if(!files.length)return toast('Please choose PDF or image files');let t=o.tab||T,at=o.at,spill=0;
  for(const f of files){let idx=t.P.length;
   if(idx>=4){if(at!=null&&at>=0&&at<t.P.length){kill(t.P[at],false);idx=at;at=null}else{t=newTab(false);idx=0;spill++}}
+  t.maxPane=null;
   const p=await mk(f,t);if(!p)continue;t.P.splice(Math.min(idx,t.P.length),0,p);layout(t)}
  if(spill)toast('A tab holds 4 documents side by side — the rest opened in a new tab');goTab(t);syncGlobalFilterUI();ico()}
 let pickT=null;const pick=t=>{pickT=t||T;$('#fi').click()};
@@ -912,7 +971,7 @@ const CMDS=[
  ['prevtab','Files & tabs','Previous tab','[',()=>cycleTab(-1)],
  ['renametab','Files & tabs','Rename this tab','',()=>{const n=prompt('Tab name',tabName(T));if(n!=null){T.custom=n.trim().slice(0,40);renderTabs()}}],
  ['closetab','Files & tabs','Close this tab','Shift+X',()=>closeTab(T)],
- ['nextpane','Files & tabs','Next document in this tab','`',()=>{if(!T||T.P.length<2)return toast('Only one document in this tab');const p=T.P[(T.P.indexOf(A())+1)%T.P.length];setAct(p);toast(p.name)}],
+ ['nextpane','Files & tabs','Next document in this tab','`',()=>{if(!T||T.P.length<2)return toast('Only one document in this tab');const p=T.P[(T.P.indexOf(A())+1)%T.P.length];setAct(p);if(T.maxPane)toggleMaxPane(p);else toast(p.name)}],
  ['closedoc','Files & tabs','Close this document','',need(p=>ACT.x(p))],
  ['restoredoc','Files & tabs','Restore closed document','Ctrl+Shift+T',()=>restoreClosed()],
  ['nextpage','Navigate','Next page','J',need(p=>goPage(p,p.page+2))],
@@ -944,10 +1003,10 @@ const CMDS=[
  ['sync','Layout','Sync scrolling','S',()=>{S.sync=S.sync?0:1;saveS();apply();toast(S.sync?'Scroll sync on':'Scroll sync off')}],
  ['synczoom','Layout','Sync zooming','',()=>{S.syncZoom=S.syncZoom?0:1;saveS();apply();toast(S.syncZoom?'Zoom sync on':'Zoom sync off')}],
  ['grid','Layout','2×2 grid (4 documents)','G',()=>toggleGrid()],
- ['resetw','Layout','Reset pane sizes','',()=>{if(!T)return;T.gx=T.gy=.5;T.P.forEach(p=>p.w=1);sizes(T);flushFits(T);dockSync()}],
+ ['resetw','Layout','Reset pane sizes','',()=>{if(!T)return;T.maxPane=null;T.gx=T.gy=.5;T.P.forEach(p=>p.w=1);layout(T);flushFits(T);dockSync()}],
  ['pinmenu','Layout','Pin / unpin menu beside documents','',()=>{S.pin=S.pin?0:1;saveS();apply();if(S.pin)openDrawer()}],
 ].map(([id,g,l,k,r])=>({id,g,l,k,r}));
-const FIXED=[['Scroll','↑ ↓ PgUp PgDn Space'],['Pan sideways (zoomed)','← →'],['1-finger slide (touch)','Smooth scroll & 2D pan'],['2-finger slide / pinch','2D pan & pinch-zoom on any screen'],['Zoom at cursor','Ctrl + wheel / pinch'],['Double-tap (1 finger)','Smooth zoom in / out'],['Straight line (draw)','Shift + drag'],['Next / previous match','Enter / Shift+Enter'],['Close menu, search or tool','Esc'],['Rename tab','Double-click tab'],['Close tab','Middle-click tab'],['Reset pane sizes','Double-click divider']];
+const FIXED=[['Scroll','↑ ↓ PgUp PgDn Space'],['Pan sideways (zoomed)','← →'],['1-finger slide (touch)','Smooth scroll & 2D pan'],['2-finger slide / pinch','2D pan & pinch-zoom on any screen'],['2-finger double-tap','Full-screen / restore PDF pane'],['Zoom at cursor','Ctrl + wheel / pinch'],['Double-tap (1 finger)','Smooth zoom in / out'],['Straight line (draw)','Shift + drag'],['Next / previous match','Enter / Shift+Enter'],['Close menu, search or tool','Esc'],['Rename tab','Double-click tab'],['Close tab','Middle-click tab'],['Reset pane sizes','Double-click divider']];
 let KB=Object.fromEntries(CMDS.map(c=>[c.id,c.k]));Object.entries(LS.get('sv2_keys',{})).forEach(([k,v])=>{if(k in KB)KB[k]=v});
 const runCmd=id=>{const c=CMDS.find(x=>x.id===id);c&&c.r()};
 const byKey=k=>{if(k==='+')k='=';if(k==='_')k='-';return k?CMDS.find(c=>KB[c.id]===k):null};
@@ -1076,6 +1135,7 @@ function onEsc(){if($('#exp').classList.contains('on'))return closeExport();
  if(B_.classList.contains('zen'))return zen(false);
  if(B_.classList.contains('pl'))return panel();
  if(dOpen())return closeDrawer();
+ if(T&&T.maxPane)return toggleMaxPane(T.maxPane);
  const a=document.activeElement;a&&a.blur&&a.blur()}
 addEventListener('keydown',e=>{
  if(cap){e.preventDefault();e.stopPropagation();if(e.key==='Escape'){cap=null;keysUI();return}const k=keyName(e);if(!k)return;
@@ -1146,9 +1206,9 @@ function dockVals(p){if(!dkOn()||!T)return;dockAllSync();const c=$(`#dkc .dcd[da
  const maxY=Math.max(0,p.sc.scrollHeight-p.sc.clientHeight);
  s('.k-sc',maxY>0?Math.round((p.sc.scrollTop/maxY)*1000):0);
  s('.k-z',Math.round(p.scale*100));$('.k-zv',c).textContent=Math.round(p.scale*100)+'%'}
-function dockSize(m){if(!T||T.P.length<2)return toast('Open 2 or more documents in this tab to resize them');const a=A();
+function dockSize(m){if(!T||T.P.length<2)return toast('Open 2 or more documents in this tab to resize them');const a=A();T.maxPane=null;
  T.P.forEach((p,i,L)=>p.w=m==='eq'?1:m==='60'?(i?1:1.5):m==='40'?(i===L.length-1?1.5:1):(p===a?2:1));T.gx=T.gy=.5;
- T.ws.classList.add('anim');sizes(T);setTimeout(()=>{if(T.ws)T.ws.classList.remove('anim');flushFits(T);dockSync()},320)}
+ T.ws.classList.add('anim');layout(T);setTimeout(()=>{if(T.ws)T.ws.classList.remove('anim');flushFits(T);dockSync()},320)}
 
 /* All-screens controls in top Page Controls panel */
 function allScreensDo(fn){if(!T||!T.P.length)return toast('Open a PDF or image first');T.P.forEach(fn)}
@@ -1200,12 +1260,15 @@ addEventListener('pointerdown',e=>{
 /* ================= v4: smooth multi-screen finger gestures, 1 & 2-finger pan, pinch & double-tap ================= */
 (()=>{
 const TAP_MS=350,DT_MS=340,DT_PX=38,SLOP_T=6,SLOP_M=3,PINCH_DEAD=18,PINCH_REL=.06,SNAP=.06,TWO_FINGER_FAST=1.25;
+const DT2_MS=380,DT2_PX_TP=40,DT2_PX_TC=45,TAP2_MS=350,TAP2_SLOP=10;
 const M={p:null,sx:0,sy:0,sl:0,st:0,moved:false};
 const GS=new WeakMap();
 const touchOwner=new Map();
 let lastTap={t:0,x:0,y:0,p:null};
+let lastTap2={t:0,x:0,y:0,p:null,kind:''};
+let suppressCtxUntil=0,lastSecondaryDownAt=0;
 
-const getGS=p=>{let s=GS.get(p);if(!s){s={touches:new Map(),mode:'idle',sx:0,sy:0,sl:0,st:0,moved:false,t0:0,dt:false,vel:[],d0:0,s0:1,mx:0,my:0,pinch:false,ns:1,q:null,raf:0};GS.set(p,s)}return s};
+const getGS=p=>{let s=GS.get(p);if(!s){s={touches:new Map(),mode:'idle',sx:0,sy:0,sl:0,st:0,moved:false,t0:0,dt:false,vel:[],d0:0,s0:1,mx:0,my:0,pinch:false,ns:1,q:null,raf:0,tfT0:0,tfX0:0,tfY0:0,tfMoved:false,tfTap:null};GS.set(p,s)}return s};
 const paneOf=sc=>all().find(x=>x.sc===sc);
 const onBars=(sc,e)=>{const r=sc.getBoundingClientRect();return e.clientX-r.left>sc.clientWidth||e.clientY-r.top>sc.clientHeight};
 const stopInr=p=>{if(!p)return;if(p.inr){cancelAnimationFrame(p.inr);p.inr=0}if(p.ztw){cancelAnimationFrame(p.ztw);p.ztw=0;const G_=$('.pgs',p.el);if(G_){G_.style.transform='';G_.style.transformOrigin='';G_.style.willChange=''}}if(p.pz)commitPinch(p,true)};
@@ -1300,7 +1363,7 @@ function launchVelocityGlide(p,vel,timeStamp,mult=1,maxAge=95){
  }
 }
 
-/* Per-pane touch handlers: supports 1-finger scroll/pan, 2-finger 2D pan & pinch-zoom on ANY/ALL screens simultaneously */
+/* Per-pane touch handlers: supports 1-finger scroll/pan, 2-finger 2D pan, pinch-zoom & 2-finger double-tap full-screen */
 function onTouchStart(e){
  if(performance.now()-dockDismissedAt<80){if(e.cancelable)e.preventDefault();return}
  if(dkOn()){
@@ -1329,11 +1392,11 @@ function onTouchStart(e){
    const t=[...e.changedTouches].find(x=>touchOwner.get(x.identifier)===p);
    const el=t?toEl(t):null;
    const onAn=p.tool&&el&&el.closest('.an');
-   if(onAn){st.mode='draw';continue}
-   if(S.drag==='select'){st.mode='select';continue}
+   if(onAn){st.mode='draw';st.tfTap=null;continue}
+   if(S.drag==='select'){st.mode='select';st.tfTap=null;continue}
    const pt=[...st.touches.values()][0];
    st.mode='pan1';st.sx=pt.x;st.sy=pt.y;st.sl=p.sc.scrollLeft;st.st=p.sc.scrollTop;
-   st.moved=false;st.t0=e.timeStamp;st.vel=[{t:e.timeStamp,x:pt.x,y:pt.y}];
+   st.moved=false;st.t0=e.timeStamp;st.tfTap=null;st.vel=[{t:e.timeStamp,x:pt.x,y:pt.y}];
    st.dt=lastTap.p===p&&e.timeStamp-lastTap.t<DT_MS&&Math.hypot(pt.x-lastTap.x,pt.y-lastTap.y)<DT_PX;
    if(st.dt&&e.cancelable)e.preventDefault();
   }else if(cnt>=2){
@@ -1341,6 +1404,7 @@ function onTouchStart(e){
    const [a,b]=[...st.touches.values()];
    st.mode='tf';st.d0=Math.hypot(a.x-b.x,a.y-b.y);st.s0=p.scale;
    st.mx=(a.x+b.x)/2;st.my=(a.y+b.y)/2;st.pinch=false;st.ns=p.scale;
+   st.tfT0=e.timeStamp;st.tfX0=st.mx;st.tfY0=st.my;st.tfMoved=false;st.tfTap=null;
    st.vel=[{t:e.timeStamp,x:st.mx,y:st.my}];
    lastTap={t:0,x:0,y:0,p:null};
    p.sc.classList.add('panning');
@@ -1377,9 +1441,10 @@ function onTouchMove(e){
    const mx=(a.x+b.x)/2,my=(a.y+b.y)/2;
    const dx=mx-st.mx,dy=my-st.my;
    st.mx=mx;st.my=my;
+   if(!st.tfMoved&&Math.hypot(mx-st.tfX0,my-st.tfY0)>TAP2_SLOP)st.tfMoved=true;
    const distDelta=Math.abs(d-st.d0),relDelta=st.d0>0?Math.abs(d/st.d0-1):0;
    if(!st.pinch&&distDelta>PINCH_DEAD&&relDelta>PINCH_REL){
-    st.pinch=true;st.d0=d;st.s0=p.scale;
+    st.pinch=true;st.tfMoved=true;st.d0=d;st.s0=p.scale;
     const r=p.sc.getBoundingClientRect();
     startPinchPreview(p,mx-r.left,my-r.top);
    }
@@ -1398,6 +1463,17 @@ function onTouchMove(e){
  }
 }
 
+function handleTouchTwoFingerTap(p,tapX,tapY,timeStamp){
+ if(lastTap2.kind==='touch'&&lastTap2.p===p&&(timeStamp-lastTap2.t)<DT2_MS&&Math.hypot(tapX-lastTap2.x,tapY-lastTap2.y)<DT2_PX_TC){
+  lastTap2={t:0,x:0,y:0,p:null,kind:''};
+  stopInr(p);stopAnim(p);
+  toggleMaxPane(p);
+  return true;
+ }
+ lastTap2={t:timeStamp,x:tapX,y:tapY,p,kind:'touch'};
+ return false;
+}
+
 function onTouchEnd(e){
  const affected=new Set();
  for(const t of e.changedTouches){
@@ -1414,19 +1490,26 @@ function onTouchEnd(e){
    if(st.raf){cancelAnimationFrame(st.raf);st.raf=0}
    const wasPinch=st.pinch;
    if(wasPinch)commitPinch(p);
+   const cleanTap2=up&&!wasPinch&&!st.tfMoved&&(e.timeStamp-st.tfT0<TAP2_MS);
    if(rem===1){
     const pt=[...st.touches.values()][0];
+    st.tfTap=cleanTap2?{t0:st.tfT0,x:st.tfX0,y:st.tfY0,rx:pt.x,ry:pt.y}:null;
     st.mode='pan1';st.pinch=false;st.sx=pt.x;st.sy=pt.y;st.sl=p.sc.scrollLeft;st.st=p.sc.scrollTop;
     st.moved=true;st.vel=[{t:e.timeStamp,x:pt.x,y:pt.y}];
    }else if(rem===0){
     p.sc.classList.remove('panning');syncPanCursor(p);
-    if(up&&!wasPinch){const mult=isZoomedIn(p)?1:TWO_FINGER_FAST;launchVelocityGlide(p,st.vel,e.timeStamp,mult,100)}
-    st.mode='idle';st.pinch=false;st.vel=[];
+    let didMax=false;
+    if(cleanTap2)didMax=handleTouchTwoFingerTap(p,st.tfX0,st.tfY0,e.timeStamp);
+    if(!didMax&&up&&!wasPinch){const mult=isZoomedIn(p)?1:TWO_FINGER_FAST;launchVelocityGlide(p,st.vel,e.timeStamp,mult,100)}
+    st.mode='idle';st.pinch=false;st.tfTap=null;st.vel=[];
    }
   }else if(st.mode==='pan1'){
    if(rem===0){
     p.sc.classList.remove('panning');syncPanCursor(p);
-    if(up&&!st.moved&&e.timeStamp-st.t0<TAP_MS){
+    const tfTap=st.tfTap;st.tfTap=null;
+    if(up&&tfTap&&(e.timeStamp-tfTap.t0<TAP2_MS)&&Math.hypot(st.sx-tfTap.rx,st.sy-tfTap.ry)<TAP2_SLOP){
+     handleTouchTwoFingerTap(p,tfTap.x,tfTap.y,e.timeStamp);
+    }else if(up&&!st.moved&&e.timeStamp-st.t0<TAP_MS){
      if(st.dt){lastTap={t:0,x:0,y:0,p:null};try{window.getSelection()?.removeAllRanges()}catch(_){}
       const r=p.sc.getBoundingClientRect(),fw=fitScale(p,'w'),fp=fitScale(p,'p');
       if(isZoomedIn(p)||p.scale>fw*1.12){const targetFit=p.prevFit==='p'?'p':'w';tween(p,targetFit==='p'?fp:fw,targetFit)}
@@ -1437,14 +1520,37 @@ function onTouchEnd(e){
     st.mode='idle';st.vel=[];
    }
   }else if(rem===0){
-   st.mode='idle';st.vel=[];
+   st.mode='idle';st.tfTap=null;st.vel=[];
   }
  }
+}
+
+/* Trackpad 2-finger double-tap helper (secondary tap inside PDF pane) */
+function checkTrackpadTwoFingerDoubleTap(e,fromContextMenu=false){
+ if(!T||T.P.length<2||$('#exp').classList.contains('on')||$('#pal').classList.contains('on'))return false;
+ const el=e.target instanceof Element?e.target:(e.target&&e.target.parentElement);
+ if(!el||el.closest('.spl,#dock,#dr,#tabs,#fabs,#pl,#pal,#exp,.pb,.sb,.pr'))return false;
+ const pn=el.closest('.pane');
+ const p=pn?T.P.find(x=>x.el===pn):null;
+ if(!p)return false;
+ const now=performance.now();
+ if(fromContextMenu&&now-lastSecondaryDownAt<40)return false;
+ if(lastTap2.kind==='trackpad'&&lastTap2.p===p&&(now-lastTap2.t)<DT2_MS&&Math.hypot(e.clientX-lastTap2.x,e.clientY-lastTap2.y)<DT2_PX_TP){
+  lastTap2={t:0,x:0,y:0,p:null,kind:''};
+  suppressCtxUntil=now+420;
+  e.preventDefault();
+  e.stopPropagation();
+  toggleMaxPane(p);
+  return true;
+ }
+ lastTap2={t:now,x:e.clientX,y:e.clientY,p,kind:'trackpad'};
+ return false;
 }
 
 /* Mouse drag panning */
 function onMouseDown(e){
  if(e.pointerType!=='mouse')return;
+ if(e.button===2){lastSecondaryDownAt=performance.now();checkTrackpadTwoFingerDoubleTap(e,false);return}
  if(e.target.closest&&e.target.closest('.spl'))return;
  const sc=e.target.closest&&e.target.closest('.sc');
  const p=sc?paneOf(sc):null;
@@ -1481,9 +1587,9 @@ stage.addEventListener('pointermove',e=>{if(M.p||e.pointerType!=='mouse')return;
 addEventListener('mousedown',e=>{if(M.p)e.preventDefault()},true);
 addEventListener('selectstart',e=>{if(M.p||hasActiveTouchGesture())e.preventDefault()},true);
 addEventListener('dragstart',e=>{if(M.p||hasActiveTouchGesture())e.preventDefault()},true);
-addEventListener('contextmenu',e=>{if((M.p&&M.moved)||hasActiveTouchGesture())e.preventDefault()},true);
+addEventListener('contextmenu',e=>{if(performance.now()<suppressCtxUntil||checkTrackpadTwoFingerDoubleTap(e,true)){e.preventDefault();e.stopPropagation();return}if((M.p&&M.moved)||hasActiveTouchGesture())e.preventDefault()},true);
 function resetAllGestures(){if(M.p){M.p.sc.classList.remove('panning');M.p=null}
- touchOwner.clear();all().forEach(p=>{const st=getGS(p);st.touches.clear();st.mode='idle';if(p.pz)commitPinch(p,true);p.sc.classList.remove('panning')})}
+ touchOwner.clear();all().forEach(p=>{const st=getGS(p);st.touches.clear();st.mode='idle';st.tfTap=null;if(p.pz)commitPinch(p,true);p.sc.classList.remove('panning')})}
 addEventListener('blur',resetAllGestures);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)resetAllGestures()});
 
