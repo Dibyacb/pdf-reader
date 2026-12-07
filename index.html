@@ -402,7 +402,7 @@ function drag(t,k,e,g){const cl=v=>Math.min(.88,Math.max(.12,v)),sn=v=>Math.abs(
  sizes(t)}
 function toggleGrid(){if(!T)return;if(!T.grid&&T.P.length!==4){toast('The 2×2 grid needs exactly 4 documents in this tab');const g=$('#dgrid');if(g)g.checked=false;return}T.maxPane=null;T.grid=T.grid?0:1;layout()}
 
-/* Maximize a single PDF pane to full screen or restore all panes side by side */
+/* Maximize a single PDF pane to full screen (fit width like 'W') or restore all panes side by side */
 function toggleMaxPane(p){
  const t=p&&p.tab;
  if(!t||t!==T||t.P.length<2)return;
@@ -422,14 +422,16 @@ function toggleMaxPane(p){
   p.sc.scrollTop=s.top;p.sc.scrollLeft=s.left;
   p.zSyncing=1;p.syncing++;
   try{
-   if(p.fit)zoom(p,fitScale(p,p.fit),p.fit);
-   else{updatePanPad(p);const cl=clampScroll(p,s.left,s.top);p.sc.scrollLeft=cl.x;p.sc.scrollTop=cl.y;syncPanCursor(p)}
+   zoom(p,fitScale(p,'w'),'w');
+   const w2=fitScale(p,'w');
+   if(Math.abs(w2-p.scale)>0.001)zoom(p,w2,'w');
+   if(s.top<=S.gap)p.sc.scrollTop=0;
+   p.lastW=p.sc.clientWidth;p.lastH=p.sc.clientHeight;
   }finally{
    p.zSyncing=0;
    requestAnimationFrame(()=>{p.syncing=Math.max(0,p.syncing-1)});
   }
   docUI();
-  toast(`Full screen: ${p.name} (2-finger double-tap to restore)`);
  }else{
   t.maxPane=null;
   layout(t);
@@ -438,15 +440,21 @@ function toggleMaxPane(p){
    x.sc.scrollTop=top;x.sc.scrollLeft=left;
    x.zSyncing=1;x.syncing++;
    try{
-    if(x.fit)zoom(x,fitScale(x,x.fit),x.fit);
-    else{updatePanPad(x);const cl=clampScroll(x,left,top);x.sc.scrollLeft=cl.x;x.sc.scrollTop=cl.y;syncPanCursor(x)}
+    if(x.fit){
+     zoom(x,fitScale(x,x.fit),x.fit);
+     const w2=fitScale(x,x.fit);
+     if(Math.abs(w2-x.scale)>0.001)zoom(x,w2,x.fit);
+     if(top<=S.gap)x.sc.scrollTop=0;
+    }else{
+     updatePanPad(x);const cl=clampScroll(x,left,top);x.sc.scrollLeft=cl.x;x.sc.scrollTop=cl.y;syncPanCursor(x);
+    }
+    x.lastW=x.sc.clientWidth;x.lastH=x.sc.clientHeight;
    }finally{
     x.zSyncing=0;
     requestAnimationFrame(()=>{x.syncing=Math.max(0,x.syncing-1)});
    }
   });
   docUI();
-  toast('Restored all panes');
  }
 }
 
@@ -1401,6 +1409,7 @@ function onTouchStart(e){
    if(st.dt&&e.cancelable)e.preventDefault();
   }else if(cnt>=2){
    if(typeof p._abortStroke==='function')p._abortStroke();
+   try{window.getSelection()?.removeAllRanges()}catch(_){}
    const [a,b]=[...st.touches.values()];
    st.mode='tf';st.d0=Math.hypot(a.x-b.x,a.y-b.y);st.s0=p.scale;
    st.mx=(a.x+b.x)/2;st.my=(a.y+b.y)/2;st.pinch=false;st.ns=p.scale;
