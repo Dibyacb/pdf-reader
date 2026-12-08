@@ -407,12 +407,16 @@ body.tg:not(.tsel) .tl span{user-select:none;-webkit-user-select:none}
 .lib-body{flex:1;overflow:auto;padding:12px 14px;display:flex;flex-direction:column;gap:10px;scrollbar-width:thin;overscroll-behavior:contain}
 .lib-card{background:var(--pn2);border:1px solid var(--bd);border-radius:12px;padding:10px 11px;display:flex;flex-direction:column;gap:8px}
 .lib-card.live{border-color:color-mix(in srgb,var(--ac) 55%,var(--bd))}
+.lib-card.current{border:1.5px solid rgba(255,216,77,.78);box-shadow:0 0 0 1px rgba(255,216,77,.22)}
+body.light .lib-card.current{border:1.5px solid #d99b00;box-shadow:0 0 0 2px rgba(255,216,77,.35)}
 .lib-ch{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
 .lib-ch-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
 .lib-tname{font-weight:600;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lib-badges{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
 .lib-badge{font-size:11px;padding:2px 7px;border-radius:999px;background:var(--pn);border:1px solid var(--bd);color:var(--mut);white-space:nowrap}
 .lib-badge.live{border-color:color-mix(in srgb,var(--ac) 60%,var(--bd));color:var(--ac)}
+.lib-badge.cur{border-color:rgba(255,216,77,.65);background:rgba(255,216,77,.14);color:#ffd84d;font-weight:600}
+body.light .lib-badge.cur{border-color:#d99b00;background:#fff4c2;color:#7a5200}
 .lib-ch-act{display:flex;align-items:center;gap:4px;flex:none}
 .lib-open-tab{background:var(--ac);color:#0b1020;font-weight:600;font-size:12px;padding:5px 9px}
 .lib-open-tab:hover{filter:brightness(1.07);background:var(--ac)}
@@ -437,6 +441,9 @@ body.tg:not(.tsel) .tl span{user-select:none;-webkit-user-select:none}
 .lib-open-doc{padding:4px 8px;font-size:11.5px;background:var(--pn2);border:1px solid var(--bd)}
 .lib-open-doc:hover{border-color:var(--ac)}
 .lib-ft{padding:10px 14px;border-top:1px solid var(--bd);display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--pn)}
+.lib-ft-act{display:flex;align-items:center;gap:6px}
+.lib-save{background:var(--ac);color:#0b1020;font-weight:600;font-size:12px}
+.lib-save:hover{filter:brightness(1.07);background:var(--ac)}
 .lib-clr{font-size:12px;color:#e5484d;background:var(--pn2);border:1px solid var(--bd)}
 .lib-clr:hover{background:#e5484d;border-color:#e5484d;color:#fff}
 .lib-empty{text-align:center;padding:28px 16px;color:var(--mut);font-size:12.5px;line-height:1.55}
@@ -1232,7 +1239,7 @@ body.dopen:not(.has) #fabs button {
 <div class="lib-search-wrap"><i data-lucide="search">🔍</i><input id="lib-q" type="search" placeholder="Search saved tabs or PDFs…" autocomplete="off"></div>
 </div>
 <div class="lib-body" id="lib-list"></div>
-<div class="lib-ft"><span class="mu" id="lib-size">0 KB stored</span><button id="lib-clear" class="lib-clr">Clear all saved</button></div>
+<div class="lib-ft"><span class="mu" id="lib-size">0 KB stored</span><div class="lib-ft-act"><button type="button" id="lib-save" class="lib-save" title="Save open tabs and PDFs to storage">Save</button><button type="button" id="lib-clear" class="lib-clr">Clear all saved</button></div></div>
 </aside>
 
 <div id="ts"></div>
@@ -1487,6 +1494,11 @@ return;
 }
 }
 writeLibData(data);
+if(nonEmpty.length){
+Promise.all(nonEmpty.flatMap(t=>t.P.map(p=>ensureIdbFile(p)))).then(()=>{
+if(typeof libOpen==='function'&&libOpen())updateLibSize();
+}).catch(()=>{});
+}
 if(typeof libOpen==='function'&&libOpen()&&!libExp)renderLib();
 }
 
@@ -1577,7 +1589,7 @@ T=t;t.ws.classList.add('on');
 
 requestAnimationFrame(()=>{t.P.forEach(p=>{if(p.keep){p.sc.scrollTop=p.keep[0];p.sc.scrollLeft=p.keep[1]}})});
 
-act=null;$$('.pane.act').forEach(e=>e.classList.remove('act'));setAct(t.maxPane&&t.P.includes(t.maxPane)?t.maxPane:(t._act&&t.P.includes(t._act)?t._act:(t.P[0]||null)));welcome();renderTabs();syncGlobalFilterUI();docUI();if(t.P.length)scheduleSaveSession(t)}
+act=null;$$('.pane.act').forEach(e=>e.classList.remove('act'));setAct(t.maxPane&&t.P.includes(t.maxPane)?t.maxPane:(t._act&&t.P.includes(t._act)?t._act:(t.P[0]||null)));welcome();renderTabs();syncGlobalFilterUI();docUI();if(t.P.length)scheduleSaveSession(t);if(typeof libOpen==='function'&&libOpen())renderLib(true)}
 
 function closeTab(t){if(!t)return;if(t.P.length&&!confirm(`Close tab "${tabName(t)}" and its ${t.P.length} document(s)?`))return;
 
@@ -3056,6 +3068,8 @@ function renderLib(skipSize=false){
 const list=$('#lib-list');if(!list)return;
 const prevScroll=list.scrollTop;
 const data=loadLibData();
+const hasOpenDocs=TABS.some(t=>t.P.length>0);
+const saveBtn=$('#lib-save');if(saveBtn)saveBtn.disabled=!hasOpenDocs;
 const q=(($('#lib-q')&&$('#lib-q').value)||'').trim().toLowerCase();
 const cards=[];
 data.tabs.forEach(st=>{
@@ -3063,6 +3077,7 @@ const tMatch=!q||(st.name||'').toLowerCase().includes(q);
 const docs=tMatch?st.docs:st.docs.filter(d=>(d.name||'').toLowerCase().includes(q));
 if(!docs.length)return;
 const isLive=TABS.some(t=>t.uid===st.id&&t.P.length>0);
+const isCurrent=!!(T&&T.P.length>0&&st.id===T.uid);
 const lay=(st.grid&&st.docs.length===4)?'2×2 grid':st.docs.length===1?'1 pane':`${st.docs.length} side-by-side`;
 const ago=formatTimeAgo(st.updatedAt);
 const exactDate=st.updatedAt?new Date(st.updatedAt).toLocaleString():'';
@@ -3082,13 +3097,13 @@ return `<div class="lib-file${isExp?' exp':''}" data-tid="${esc(st.id)}" data-di
 </div>
 <div class="lib-factions">
 <button type="button" class="lib-open-doc" data-od-tid="${esc(st.id)}" data-od-di="${di}" aria-expanded="${isExp?'true':'false'}" title="Open this file">Open</button>
-<button type="button" class="lib-del" data-df-tid="${esc(st.id)}" data-df-di="${di}" title="Delete saved file"><i data-lucide="trash-2">🗑</i></button>
+${isLive?'':`<button type="button" class="lib-del" data-df-tid="${esc(st.id)}" data-df-di="${di}" title="Delete saved file"><i data-lucide="trash-2">🗑</i></button>`}
 </div>
 </div>
 ${isExp?`<div class="lib-file-pick"><button type="button" class="lib-pick-cur" data-cur-tid="${esc(st.id)}" data-cur-di="${di}">In this tab</button><button type="button" class="lib-pick-new" data-new-tid="${esc(st.id)}" data-new-di="${di}">Separate tab</button></div>`:''}
 </div>`;
 }).join('');
-cards.push(`<section class="lib-card${isLive?' live':''}" data-tid="${esc(st.id)}">
+cards.push(`<section class="lib-card${isLive?' live':''}${isCurrent?' current':''}" data-tid="${esc(st.id)}">
 <div class="lib-ch">
 <div class="lib-ch-info">
 <div class="lib-tname" title="${esc(st.name)}">${esc(st.name)}</div>
@@ -3096,18 +3111,18 @@ cards.push(`<section class="lib-card${isLive?' live':''}" data-tid="${esc(st.id)
 <span class="lib-badge">${st.docs.length} doc${st.docs.length===1?'':'s'}</span>
 <span class="lib-badge">${esc(lay)}</span>
 ${ago?`<span class="lib-badge" title="${esc(exactDate)}">${esc(ago)}</span>`:''}
-${isLive?'<span class="lib-badge live">Open</span>':''}
+${isCurrent?'<span class="lib-badge cur">Current tab</span>':(isLive?'<span class="lib-badge live">Open</span>':'')}
 </div>
 </div>
 <div class="lib-ch-act">
 <button type="button" class="lib-open-tab" data-ot="${esc(st.id)}" title="Open full tab">Open Full Tab</button>
-<button type="button" class="lib-del" data-dt="${esc(st.id)}" title="Delete saved tab"><i data-lucide="trash-2">🗑</i></button>
+${isLive?'':`<button type="button" class="lib-del" data-dt="${esc(st.id)}" title="Delete saved tab"><i data-lucide="trash-2">🗑</i></button>`}
 </div>
 </div>
 <div class="lib-files">${docRows}</div>
 </section>`);
 });
-list.innerHTML=cards.length?cards.join(''):`<div class="lib-empty">${data.tabs.length?'No saved tabs or PDFs match your search.':'No saved tabs or PDFs yet.<br>Any PDF or image you open is automatically saved here with your pages, zoom, filters, and drawings.'}</div>`;
+list.innerHTML=cards.length?cards.join(''):`<div class="lib-empty">${data.tabs.length?'No saved tabs or PDFs match your search.':`No saved tabs or PDFs yet.<br>Any PDF or image you open is automatically saved here with your pages, zoom, filters, and drawings.${hasOpenDocs?'<div style="margin-top:12px"><button type="button" class="lib-save" data-save-now>Save current tab</button></div>':''}`}</div>`;
 list.scrollTop=prevScroll;
 if(!skipSize)updateLibSize();
 ico();
@@ -3232,6 +3247,7 @@ toast(mode==='separate'?`Opened "${docMeta.name}" in a new tab`:`Opened "${docMe
 }
 
 async function deleteSavedTab(tabId){
+if(TABS.some(t=>t.uid===tabId&&t.P.length>0)){toast('Remove PDFs from Page Controls while this tab is open');return}
 libExp=null;
 const data=loadLibData();
 data.tabs=data.tabs.filter(t=>t.id!==tabId);
@@ -3243,6 +3259,7 @@ toast('Removed saved tab');
 }
 
 async function deleteSavedFile(tabId,docIdx){
+if(TABS.some(t=>t.uid===tabId&&t.P.length>0)){toast('Remove PDFs from Page Controls while this tab is open');return}
 libExp=null;
 const data=loadLibData();
 const st=data.tabs.find(t=>t.id===tabId);
@@ -3256,6 +3273,24 @@ writeLibData(data);
 await gcLibraryFiles();
 renderLib();
 toast('Removed saved file');
+}
+
+async function saveCurrentToLib(){
+const openTabs=TABS.filter(t=>t.P.length>0);
+if(!openTabs.length){toast('Open a PDF or image first');return}
+const ordered=(T&&T.P.length>0)?[T,...openTabs.filter(t=>t!==T)]:openTabs;
+for(const t of ordered){
+if(!t.uid)t.uid=genTabUid();
+t._dirtyAt=Date.now();
+for(const p of t.P){
+await ensureIdbFile(p);
+}
+}
+if(T&&T.P.length>0)T._dirtyAt=Date.now();
+saveLibDirty=1;
+flushSaveSession();
+renderLib();
+toast(`Saved "${tabName(T&&T.P.length?T:openTabs[0])}" to storage`);
 }
 
 async function clearAllSaved(){
@@ -3286,8 +3321,11 @@ $('#libb').onclick=toggleLib;
 $('#lib-x').onclick=closeLib;
 $('#libscrim').onclick=closeLib;
 $('#lib-q').oninput=()=>{libExp=null;renderLib()};
+$('#lib-save').onclick=saveCurrentToLib;
 $('#lib-clear').onclick=clearAllSaved;
 $('#lib-list').addEventListener('click',e=>{
+const saveNowBtn=e.target.closest('[data-save-now]');
+if(saveNowBtn){e.stopPropagation();saveCurrentToLib();return}
 const delTab=e.target.closest('[data-dt]');
 if(delTab){e.stopPropagation();deleteSavedTab(delTab.dataset.dt);return}
 const openTabBtn=e.target.closest('[data-ot]');
