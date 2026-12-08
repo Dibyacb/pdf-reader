@@ -170,9 +170,11 @@ body.drag #wl .dz{border-color:#d97724;background:#fff4e2}
 
 .creator b{color:#241a12;font-weight:700}
 
-body:not(.has) #fab,body:not(.has) #dkb,body:not(.has) #fsb,body:not(.has) #exb{background:#fffaf2;color:#2b2118;border-color:#dcc7ab;box-shadow:0 6px 18px rgba(92,62,28,.12);opacity:.85}
+body:not(.has) #fab,body:not(.has) #dkb,body:not(.has) #fsb,body:not(.has) #exb,body:not(.has) #libb{background:#fffaf2;color:#2b2118;border-color:#dcc7ab;box-shadow:0 6px 18px rgba(92,62,28,.12);opacity:.85}
 
-body:not(.has) #fab:hover,body:not(.has) #dkb:hover,body:not(.has) #fsb:hover,body:not(.has) #exb:hover{background:#fff2de;border-color:#d97724;opacity:1}
+body:not(.has) #fab:hover,body:not(.has) #dkb:hover,body:not(.has) #fsb:hover,body:not(.has) #exb:hover,body:not(.has) #libb:hover{background:#fff2de;border-color:#d97724;opacity:1}
+
+body:not(.has) #libb.on{opacity:1;background:#d97724;color:#fff;border-color:#d97724}
 
 
 
@@ -354,13 +356,13 @@ body.bar-pin .pb{top:0;left:0;right:0;border-radius:0;border-width:0 0 1px}
 
 #fab{position:static}
 
-#fab,#dkb,#fsb,#exb{width:42px;height:42px;border-radius:14px;padding:0;justify-content:center;background:var(--pn);border:1px solid var(--bd);box-shadow:0 6px 20px #0006}
+#fab,#dkb,#fsb,#exb,#libb{width:42px;height:42px;border-radius:14px;padding:0;justify-content:center;background:var(--pn);border:1px solid var(--bd);box-shadow:0 6px 20px #0006}
 
-#dkb,#fsb,#exb{opacity:.45;transition:opacity .25s,background .12s}
+#dkb,#fsb,#exb,#libb{opacity:.45;transition:opacity .25s,background .12s}
 
-body.dim #dkb,body.dim #fsb,body.dim #exb{opacity:.18}#dkb:hover,body.near #dkb,#dkb:focus-visible,#fsb:hover,body.near #fsb,#fsb:focus-visible,#exb:hover,body.near #exb,#exb:focus-visible{opacity:1}body.zen #dkb,body.zen #fsb,body.zen #exb{opacity:0}body.zen.near #dkb,body.zen.near #fsb,body.zen.near #exb{opacity:1}
+body.dim #dkb,body.dim #fsb,body.dim #exb,body.dim #libb{opacity:.18}#dkb:hover,body.near #dkb,#dkb:focus-visible,#fsb:hover,body.near #fsb,#fsb:focus-visible,#exb:hover,body.near #exb,#exb:focus-visible,#libb:hover,body.near #libb,#libb:focus-visible{opacity:1}body.zen #dkb,body.zen #fsb,body.zen #exb,body.zen #libb{opacity:0}body.zen.near #dkb,body.zen.near #fsb,body.zen.near #exb,body.zen.near #libb{opacity:1}
 
-body.dopen #dkb,body.dopen #fsb,body.dopen #exb{opacity:0;pointer-events:none}body #dkb.on,body #fsb.on,body #exb.on{opacity:1;background:var(--ac);color:#0b1020}
+body.dopen #dkb,body.dopen #fsb,body.dopen #exb,body.dopen #libb{opacity:0;pointer-events:none}body #dkb.on,body #fsb.on,body #exb.on,body #libb.on{opacity:1;background:var(--ac);color:#0b1020}
 
 /* top dock */
 
@@ -422,6 +424,50 @@ body.tg:not(.tsel) .tl span{user-select:none;-webkit-user-select:none}
 
 .sc.panning,.sc.panning *{cursor:grabbing!important;user-select:none!important;-webkit-user-select:none!important}
 
+/* ===== v5: Saved Tabs & PDFs library panel ===== */
+#libscrim{position:fixed;inset:0;z-index:68;background:#0005;display:none}
+#libscrim.on{display:block}
+#libpanel{position:fixed;left:0;top:0;bottom:0;width:min(430px,94vw);z-index:70;background:var(--pn);border-right:1px solid var(--bd);display:flex;flex-direction:column;transform:translateX(-104%);transition:transform .22s cubic-bezier(.2,.8,.2,1);box-shadow:6px 0 40px #0007;visibility:hidden}
+#libpanel.on{transform:none;visibility:visible}
+.lib-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:13px 12px 11px 16px;border-bottom:1px solid var(--bd)}
+.lib-title{display:flex;align-items:center;gap:8px;min-width:0}
+.lib-title svg{width:17px;height:17px;color:var(--ac);flex:none}
+.lib-title b{font-size:15px;letter-spacing:.15px}
+.lib-top{padding:10px 14px;border-bottom:1px solid var(--bd);display:flex;flex-direction:column;gap:9px;background:var(--pn2)}
+.lib-auto{font-size:12.5px;cursor:pointer;min-height:24px}
+.lib-search-wrap{position:relative;display:flex;align-items:center}
+.lib-search-wrap svg{position:absolute;left:10px;width:14px;height:14px;color:var(--mut);pointer-events:none}
+#lib-q{width:100%;background:var(--pn);border:1px solid var(--bd);border-radius:8px;padding:6px 10px 6px 30px;outline:0}
+#lib-q:focus{border-color:var(--ac)}
+.lib-body{flex:1;overflow:auto;padding:12px 14px;display:flex;flex-direction:column;gap:10px;scrollbar-width:thin;overscroll-behavior:contain}
+.lib-card{background:var(--pn2);border:1px solid var(--bd);border-radius:12px;padding:10px 11px;display:flex;flex-direction:column;gap:8px}
+.lib-card.live{border-color:color-mix(in srgb,var(--ac) 55%,var(--bd))}
+.lib-ch{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.lib-ch-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.lib-tname{font-weight:600;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lib-badges{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.lib-badge{font-size:11px;padding:2px 7px;border-radius:999px;background:var(--pn);border:1px solid var(--bd);color:var(--mut);white-space:nowrap}
+.lib-badge.live{border-color:color-mix(in srgb,var(--ac) 60%,var(--bd));color:var(--ac)}
+.lib-ch-act{display:flex;align-items:center;gap:4px;flex:none}
+.lib-open-tab{background:var(--ac);color:#0b1020;font-weight:600;font-size:12px;padding:5px 9px}
+.lib-open-tab:hover{filter:brightness(1.07);background:var(--ac)}
+.lib-del{padding:5px 6px;background:var(--pn);color:var(--mut);border:1px solid var(--bd)}
+.lib-del:hover{background:#e5484d;border-color:#e5484d;color:#fff}
+.lib-files{display:flex;flex-direction:column;gap:5px}
+.lib-file{display:flex;align-items:center;gap:8px;padding:7px 8px;border-radius:8px;background:var(--pn);border:1px solid var(--bd);cursor:pointer;transition:border-color .15s,background .12s}
+.lib-file:hover{border-color:var(--ac);background:var(--hv)}
+.lib-finfo{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.lib-fname{font-weight:500;font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lib-fmeta{display:flex;flex-wrap:wrap;gap:4px 8px;font-size:11px;color:var(--mut);align-items:center}
+.lib-ann{color:var(--ac);font-weight:600}
+.lib-factions{display:flex;align-items:center;gap:4px;flex:none}
+.lib-open-doc{padding:4px 8px;font-size:11.5px;background:var(--pn2);border:1px solid var(--bd)}
+.lib-open-doc:hover{border-color:var(--ac)}
+.lib-ft{padding:10px 14px;border-top:1px solid var(--bd);display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--pn)}
+.lib-clr{font-size:12px;color:#e5484d;background:var(--pn2);border:1px solid var(--bd)}
+.lib-clr:hover{background:#e5484d;border-color:#e5484d;color:#fff}
+.lib-empty{text-align:center;padding:28px 16px;color:var(--mut);font-size:12.5px;line-height:1.55}
+
 </style></head><body>
 
 
@@ -434,7 +480,7 @@ body.tg:not(.tsel) .tl span{user-select:none;-webkit-user-select:none}
 
 
 
-<div id="fabs"><button id="exb" title="Export edited PDFs as ZIP (Ctrl+S)" aria-label="Export edited PDFs as ZIP"><i data-lucide="download">⬇</i></button><button id="fsb" title="Fullscreen (M)" aria-label="Toggle fullscreen"><i data-lucide="maximize-2">⛶</i></button><button id="dkb" title="Page controls (C)" aria-label="Page controls"><i data-lucide="panel-top">▤</i></button><button id="fab" title="Menu &amp; settings (H)" aria-label="Menu and settings"><i data-lucide="menu">☰</i></button></div>
+<div id="fabs"><button id="libb" title="Saved tabs &amp; PDFs" aria-label="Saved tabs and PDFs"><i data-lucide="library">📚</i></button><button id="exb" title="Export edited PDFs as ZIP (Ctrl+S)" aria-label="Export edited PDFs as ZIP"><i data-lucide="download">⬇</i></button><button id="fsb" title="Fullscreen (M)" aria-label="Toggle fullscreen"><i data-lucide="maximize-2">⛶</i></button><button id="dkb" title="Page controls (C)" aria-label="Page controls"><i data-lucide="panel-top">▤</i></button><button id="fab" title="Menu &amp; settings (H)" aria-label="Menu and settings"><i data-lucide="menu">☰</i></button></div>
 
 <div id="tp" title="Timer — click to open"></div>
 
@@ -528,6 +574,8 @@ body.tg:not(.tsel) .tl span{user-select:none;-webkit-user-select:none}
 
 <label class="row"><span>Remember last page</span><input type="checkbox" class="sw" data-s="remember"></label>
 
+<label class="row"><span>Auto-open last session when revisiting site</span><input type="checkbox" class="sw" data-s="autoRestore"></label>
+
 <label class="row"><span>Page number while scrolling</span><input type="checkbox" class="sw" data-s="pageBadge"></label>
 
 <label class="row"><span>Theme</span><select data-s="theme"><option value="dark">Dark</option><option value="light">Light</option></select></label>
@@ -610,6 +658,17 @@ body.tg:not(.tsel) .tl span{user-select:none;-webkit-user-select:none}
 
 </div></div>
 
+<div id="libscrim"></div>
+<aside id="libpanel" role="dialog" aria-modal="true" aria-label="Saved tabs and PDFs">
+<div class="lib-hd"><div class="lib-title"><i data-lucide="library">📚</i><b>Saved Tabs &amp; PDFs</b></div><button id="lib-x" title="Close (Esc)" aria-label="Close"><i data-lucide="x">✕</i></button></div>
+<div class="lib-top">
+<label class="row lib-auto"><span>Auto-open last session when revisiting site</span><input type="checkbox" class="sw" id="lib-auto" data-s="autoRestore"></label>
+<div class="lib-search-wrap"><i data-lucide="search">🔍</i><input id="lib-q" type="search" placeholder="Search saved tabs or PDFs…" autocomplete="off"></div>
+</div>
+<div class="lib-body" id="lib-list"></div>
+<div class="lib-ft"><span class="mu" id="lib-size">0 KB stored</span><button id="lib-clear" class="lib-clr">Clear all saved</button></div>
+</aside>
+
 <div id="ts"></div>
 
 <input type="file" id="fi" multiple accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/*" hidden>
@@ -632,7 +691,7 @@ const CDN='https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/',ACC=['#5b9dff','#e
 
 /* ================= settings ================= */
 
-const DEF={theme:'dark',smooth:1,speed:1,glide:.22,kbSmooth:1,gap:10,hq:0,remember:1,pageBadge:1,bar:'hover',delay:250,tabs:'auto',dim:1,pin:0,keys:1,sync:0,syncZoom:0,focus:25,brk:5,accent:0,drag:'auto',touch:1};
+const DEF={theme:'dark',smooth:1,speed:1,glide:.22,kbSmooth:1,gap:10,hq:0,remember:1,autoRestore:0,pageBadge:1,bar:'hover',delay:250,tabs:'auto',dim:1,pin:0,keys:1,sync:0,syncZoom:0,focus:25,brk:5,accent:0,drag:'auto',touch:1};
 
 let S=Object.assign({},DEF,LS.get('sv2_set',{}));
 
@@ -643,6 +702,190 @@ const FN=['Normal','Dark invert','Warm sepia','High contrast'],FILT=['none','inv
 const POS=LS.get('sv2_pos',{});
 
 let altHeld=false;
+
+/* ================= Saved Tabs & PDFs (IndexedDB + localStorage) ================= */
+
+const LIB_KEY='sv2_saved_tabs',IDB_NAME='StudyViewerFilesDB',IDB_STORE='files';
+const genTabUid=()=>'t_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,7);
+const guessMime=n=>/\.pdf$/i.test(n)?'application/pdf':/\.png$/i.test(n)?'image/png':/\.jpe?g$/i.test(n)?'image/jpeg':/\.webp$/i.test(n)?'image/webp':/\.gif$/i.test(n)?'image/gif':/\.bmp$/i.test(n)?'image/bmp':'application/octet-stream';
+
+let _idbP=null;
+function openFilesDB(){
+if(_idbP)return _idbP;
+if(!window.indexedDB)return _idbP=Promise.resolve(null);
+_idbP=new Promise(res=>{
+try{
+const req=indexedDB.open(IDB_NAME,1);
+req.onupgradeneeded=e=>{const db=e.target.result;if(!db.objectStoreNames.contains(IDB_STORE))db.createObjectStore(IDB_STORE,{keyPath:'key'})};
+req.onsuccess=e=>res(e.target.result);
+req.onerror=()=>res(null);
+req.onblocked=()=>res(null);
+}catch(e){res(null)}
+});
+return _idbP;
+}
+
+async function idbPutFile(rec){
+const db=await openFilesDB();if(!db)return false;
+return new Promise(res=>{
+try{
+const tx=db.transaction(IDB_STORE,'readwrite'),st=tx.objectStore(IDB_STORE);
+const chk=st.getKey(rec.key);
+chk.onsuccess=()=>{if(chk.result!==undefined){res(true);return}st.put(rec)};
+chk.onerror=()=>st.put(rec);
+tx.oncomplete=()=>res(true);tx.onerror=()=>res(false);tx.onabort=()=>res(false);
+}catch(e){res(false)}
+});
+}
+
+async function idbGetFile(key){
+const db=await openFilesDB();if(!db)return null;
+return new Promise(res=>{
+try{
+const tx=db.transaction(IDB_STORE,'readonly'),req=tx.objectStore(IDB_STORE).get(key);
+req.onsuccess=()=>res(req.result||null);req.onerror=()=>res(null);
+}catch(e){res(null)}
+});
+}
+
+async function idbClearFiles(){
+const db=await openFilesDB();if(!db)return;
+return new Promise(res=>{
+try{
+const tx=db.transaction(IDB_STORE,'readwrite');tx.objectStore(IDB_STORE).clear();
+tx.oncomplete=()=>res();tx.onerror=()=>res();tx.onabort=()=>res();
+}catch(e){res()}
+});
+}
+
+async function idbStorageBytes(){
+const db=await openFilesDB();if(!db)return 0;
+return new Promise(res=>{
+try{
+let total=0;
+const tx=db.transaction(IDB_STORE,'readonly'),req=tx.objectStore(IDB_STORE).openCursor();
+req.onsuccess=e=>{const c=e.target.result;if(c){const v=c.value;total+=Number(v&&(v.size||(v.data&&v.data.byteLength))||0);c.continue()}else res(total)};
+req.onerror=()=>res(total);
+}catch(e){res(0)}
+});
+}
+
+function loadLibData(){
+const raw=LS.get(LIB_KEY,null);
+if(!raw||typeof raw!=='object')return{v:1,lastActiveUid:null,tabs:[]};
+return{v:1,lastActiveUid:raw.lastActiveUid||null,tabs:Array.isArray(raw.tabs)?raw.tabs.filter(t=>t&&Array.isArray(t.docs)&&t.docs.length):[]};
+}
+
+function writeLibData(data){
+const trySave=d=>{localStorage.setItem(LIB_KEY,JSON.stringify(d))};
+try{trySave(data);return true}catch(e){}
+try{
+const d1=JSON.parse(JSON.stringify(data));
+d1.tabs.forEach(t=>{if(t.id!==d1.lastActiveUid)t.docs.forEach(doc=>{delete doc.txt})});
+trySave(d1);return true;
+}catch(e){}
+try{
+const d2=JSON.parse(JSON.stringify(data));
+d2.tabs.forEach(t=>t.docs.forEach(doc=>{delete doc.txt}));
+trySave(d2);return true;
+}catch(e){}
+try{
+const d3=JSON.parse(JSON.stringify(data));
+d3.tabs.forEach(t=>t.docs.forEach(doc=>{delete doc.txt}));
+while(d3.tabs.length>1){d3.tabs.pop();try{trySave(d3);return true}catch(_){}}
+}catch(e){}
+return false;
+}
+
+async function gcLibraryFiles(){
+const db=await openFilesDB();if(!db)return;
+const data=loadLibData(),used=new Set();
+data.tabs.forEach(t=>t.docs.forEach(d=>used.add(d.key)));
+all().forEach(p=>used.add(p.key));
+return new Promise(res=>{
+try{
+const tx=db.transaction(IDB_STORE,'readwrite'),st=tx.objectStore(IDB_STORE),req=st.getAllKeys();
+req.onsuccess=()=>{const ks=req.result||[];ks.forEach(k=>{if(!used.has(k))st.delete(k)})};
+tx.oncomplete=()=>res();tx.onerror=()=>res();tx.onabort=()=>res();
+}catch(e){res()}
+});
+}
+
+function serializeDoc(p){
+if(!p.ready&&p._restore){
+const r=p._restore;
+return{
+key:p.key,name:p.name,type:p.mime||guessMime(p.name),size:p.fsize||0,n:p.n||1,w:p.w||1,
+page:r.page||0,scrollTop:r.scrollTop||0,scrollLeft:r.scrollLeft||0,scrollRatioY:r.scrollRatioY||0,scrollRatioX:r.scrollRatioX||0,
+cw:r.cw||0,ch:r.ch||0,scale:r.scale||1,fit:r.fit||null,prevFit:r.prevFit||'w',rot:r.rot||0,filter:r.filter||0,
+an:cloneAn(p.an||[]),keptPdfPages:p.pdf?p.pgs.map(g=>g.pdfPageNum):[1],
+...(p._ocr&&p.txt&&p.txt.length?{txt:p.txt}:{})
+};
+}
+const sc=p.sc,isVis=p.tab===T&&sc&&sc.clientWidth>0;
+let st=0,sl=0,maxY=0,maxX=0,cw=p.lastW||0,ch=p.lastH||0;
+if(isVis){
+st=sc.scrollTop;sl=sc.scrollLeft;maxY=Math.max(0,sc.scrollHeight-sc.clientHeight);maxX=Math.max(0,sc.scrollWidth-sc.clientWidth);cw=sc.clientWidth;ch=sc.clientHeight;
+}else if(p._savedScroll){
+st=p._savedScroll.st;sl=p._savedScroll.sl;maxY=p._savedScroll.maxY;maxX=p._savedScroll.maxX;cw=p._savedScroll.cw||cw;ch=p._savedScroll.ch||ch;
+}else if(p.keep){
+st=p.keep[0]||0;sl=p.keep[1]||0;
+}
+return{
+key:p.key,name:p.name,type:p.mime||guessMime(p.name),size:p.fsize||0,n:p.n||1,w:p.w||1,
+page:p.page||0,scrollTop:st,scrollLeft:sl,scrollRatioY:maxY>0?st/maxY:0,scrollRatioX:maxX>0?sl/maxX:0,
+cw,ch,scale:p.scale||1,fit:p.fit||null,prevFit:p.prevFit||'w',rot:p.rot||0,filter:p.filter||0,
+an:cloneAn(p.an||[]),keptPdfPages:p.pdf?p.pgs.map(g=>g.pdfPageNum):[1],
+...(p._ocr&&p.txt&&p.txt.length?{txt:p.txt}:{})
+};
+}
+
+function serializeTab(t){
+const ap=t===T?A():(t._act&&t.P.includes(t._act)?t._act:t.P[0]);
+return{
+id:t.uid,name:tabName(t),custom:t.custom||'',grid:t.grid?1:0,gx:t.gx,gy:t.gy,
+activePane:Math.max(0,t.P.indexOf(ap)),updatedAt:t._dirtyAt||Date.now(),
+docs:t.P.map(serializeDoc)
+};
+}
+
+let saveLibTimer=0,saveLibDirty=0,clearLastActiveOnSave=0;
+function scheduleSaveSession(tab=null,markEmpty=false){
+if(tab)tab._dirtyAt=Date.now();
+saveLibDirty=1;
+if(markEmpty)clearLastActiveOnSave=1;
+clearTimeout(saveLibTimer);
+saveLibTimer=setTimeout(flushSaveSession,600);
+}
+
+function flushSaveSession(){
+clearTimeout(saveLibTimer);saveLibTimer=0;
+const nonEmpty=TABS.filter(t=>t.P.length>0);
+if(!saveLibDirty&&!nonEmpty.length)return;
+saveLibDirty=0;
+const data=loadLibData();
+if(nonEmpty.length){
+nonEmpty.forEach(t=>{
+if(!t.uid)t.uid=genTabUid();
+const rec=serializeTab(t),idx=data.tabs.findIndex(x=>x.id===t.uid);
+if(idx>=0)data.tabs[idx]=rec;else data.tabs.unshift(rec);
+});
+data.tabs.sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
+data.lastActiveUid=(T&&T.P.length>0)?T.uid:nonEmpty[0].uid;
+clearLastActiveOnSave=0;
+}else if(clearLastActiveOnSave){
+data.lastActiveUid=null;
+clearLastActiveOnSave=0;
+}else{
+return;
+}
+writeLibData(data);
+if(typeof libOpen==='function'&&libOpen())renderLib();
+}
+
+document.addEventListener('visibilitychange',()=>{if(document.hidden)flushSaveSession()});
+addEventListener('beforeunload',()=>flushSaveSession());
+addEventListener('pagehide',()=>flushSaveSession());
 
 
 
@@ -706,7 +949,8 @@ const tabName=t=>t.custom||(t.P[0]?t.P[0].name.replace(/\.[^.]+$/,''):'New tab')
 
 const dOpen=()=>B_.classList.contains('dopen');
 
-function setAct(p){if(act===p)return;act=p;$$('.pane.act').forEach(e=>e.classList.remove('act'));if(p)p.el.classList.add('act');docUI()}
+function setAct(p){if(act===p)return;act=p;if(p&&p.tab){p.tab._act=p;scheduleSaveSession(p.tab)}
+$$('.pane.act').forEach(e=>e.classList.remove('act'));if(p)p.el.classList.add('act');docUI()}
 
 const welcome=()=>B_.classList.toggle('has',!!(T&&T.P.length));
 
@@ -714,25 +958,27 @@ function tabsVis(){B_.classList.toggle('tabs-on',!B_.classList.contains('zen')&&
 
 
 
-function newTab(go=true){const t={id:++tid,custom:'',P:[],grid:0,gx:.5,gy:.5,maxPane:null,_syncLock:0,ws:document.createElement('div')};t.ws.className='ws';$('#stage').appendChild(t.ws);TABS.push(t);if(go)goTab(t);else renderTabs();return t}
+function newTab(go=true){const t={id:++tid,uid:genTabUid(),custom:'',P:[],grid:0,gx:.5,gy:.5,maxPane:null,_act:null,_dirtyAt:Date.now(),_syncLock:0,ws:document.createElement('div')};t.ws.className='ws';$('#stage').appendChild(t.ws);TABS.push(t);if(go)goTab(t);else renderTabs();return t}
 
 function goTab(t){if(!t||t===T)return;
 
 $('#bcur').style.display='none';
 
-if(T){flushFits(T);T.P.forEach(p=>{p.keep=[p.sc.scrollTop,p.sc.scrollLeft];stopAnim(p)});T.ws.classList.remove('on')}
+if(T){flushFits(T);T.P.forEach(p=>{const sc=p.sc;p.keep=[sc.scrollTop,sc.scrollLeft];if(sc.clientWidth>0)p._savedScroll={st:sc.scrollTop,sl:sc.scrollLeft,maxY:Math.max(0,sc.scrollHeight-sc.clientHeight),maxX:Math.max(0,sc.scrollWidth-sc.clientWidth),cw:sc.clientWidth,ch:sc.clientHeight};stopAnim(p)});T.ws.classList.remove('on')}
 
 T=t;t.ws.classList.add('on');
 
 requestAnimationFrame(()=>{t.P.forEach(p=>{if(p.keep){p.sc.scrollTop=p.keep[0];p.sc.scrollLeft=p.keep[1]}})});
 
-act=null;$$('.pane.act').forEach(e=>e.classList.remove('act'));setAct(t.maxPane&&t.P.includes(t.maxPane)?t.maxPane:(t.P[0]||null));welcome();renderTabs();syncGlobalFilterUI();docUI()}
+act=null;$$('.pane.act').forEach(e=>e.classList.remove('act'));setAct(t.maxPane&&t.P.includes(t.maxPane)?t.maxPane:(t._act&&t.P.includes(t._act)?t._act:(t.P[0]||null)));welcome();renderTabs();syncGlobalFilterUI();docUI();if(t.P.length)scheduleSaveSession(t)}
 
 function closeTab(t){if(!t)return;if(t.P.length&&!confirm(`Close tab "${tabName(t)}" and its ${t.P.length} document(s)?`))return;
 
+if(t.P.length){t._dirtyAt=Date.now();flushSaveSession()}
+
 t.maxPane=null;[...t.P].forEach(p=>kill(p,true));t.ws.remove();const i=TABS.indexOf(t);TABS.splice(i,1);
 
-if(!TABS.length){T=null;newTab(true)}else if(T===t){T=null;goTab(TABS[Math.min(i,TABS.length-1)])}renderTabs();syncGlobalFilterUI()}
+if(!TABS.length){T=null;newTab(true)}else if(T===t){T=null;goTab(TABS[Math.min(i,TABS.length-1)])}renderTabs();syncGlobalFilterUI();scheduleSaveSession(T&&T.P.length?T:null,TABS.every(x=>x.P.length===0))}
 
 function cycleTab(d){if(TABS.length<2)return toast('Only one tab open — press N for a new tab');goTab(TABS[(TABS.indexOf(T)+d+TABS.length)%TABS.length]);if(!B_.classList.contains('tabs-on'))toast('Tab: '+tabName(T))}
 
@@ -746,7 +992,7 @@ function drawerTabs(){if(!dOpen())return;$('#dtabs').innerHTML=TABS.map((t,i)=>`
 
 function renameAt(el,t){const i=document.createElement('input');i.className='ren';i.value=tabName(t);el.replaceWith(i);i.focus();i.select();let done=0;
 
-const fin=ok=>{if(done)return;done=1;if(ok)t.custom=i.value.trim().slice(0,40);renderTabs()};
+const fin=ok=>{if(done)return;done=1;if(ok){t.custom=i.value.trim().slice(0,40);scheduleSaveSession(t)}renderTabs()};
 
 i.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')fin(1);if(e.key==='Escape')fin(0)};i.onblur=()=>fin(1);i.onclick=i.ondblclick=e=>e.stopPropagation()}
 
@@ -800,11 +1046,11 @@ const upEv=()=>{try{s.releasePointerCapture(e.pointerId)}catch(_){}
 
 window.removeEventListener('pointermove',mvEv);window.removeEventListener('pointerup',upEv);window.removeEventListener('pointercancel',upEv);
 
-s.classList.remove('on');B_.classList.remove('resizing','resh');flushFits(t);dockSync()};
+s.classList.remove('on');B_.classList.remove('resizing','resh');flushFits(t);dockSync();scheduleSaveSession(t)};
 
 window.addEventListener('pointermove',mvEv);window.addEventListener('pointerup',upEv);window.addEventListener('pointercancel',upEv)};
 
-s.ondblclick=()=>{t.gx=t.gy=.5;t.P.forEach(p=>p.w=1);sizes(t);flushFits(t);dockSync()};return s}
+s.ondblclick=()=>{t.gx=t.gy=.5;t.P.forEach(p=>p.w=1);sizes(t);flushFits(t);dockSync();scheduleSaveSession(t)};return s}
 
 function drag(t,k,e,g){const cl=v=>Math.min(.88,Math.max(.12,v)),sn=v=>Math.abs(v-.5)<.02?.5:v;
 
@@ -818,7 +1064,7 @@ if(dkOn()){t.P.forEach((p,idx)=>{const sl=$(`#dkc .dcd[data-p="${idx}"] .k-w`);i
 
 sizes(t)}
 
-function toggleGrid(){if(!T)return;if(!T.grid&&T.P.length!==4){toast('The 2×2 grid needs exactly 4 documents in this tab');const g=$('#dgrid');if(g)g.checked=false;return}T.maxPane=null;T.grid=T.grid?0:1;layout()}
+function toggleGrid(){if(!T)return;if(!T.grid&&T.P.length!==4){toast('The 2×2 grid needs exactly 4 documents in this tab');const g=$('#dgrid');if(g)g.checked=false;return}T.maxPane=null;T.grid=T.grid?0:1;layout();scheduleSaveSession(T)}
 
 
 
@@ -952,21 +1198,44 @@ docUI();
 
 /* ================= documents ================= */
 
-async function mk(f,t){
+async function mk(f,t,restoreDoc=null){
 
-const p={name:f.name,key:f.name+'|'+f.size,tab:t,scale:1,rot:0,fit:'w',prevFit:'w',w:1,px:S.gap,py:S.gap,txt:[],an:[],hist:[],redo:[],delPages:[],hits:[],cur:0,vis:new Set(),pgs:[],col:'#ff3b30',hlCol:'#ffe600',brush:3,hlBrush:18,page:0,filter:0,tool:null,lastW:0,lastH:0,syncing:0,zSyncing:0,_activeTouch:0,_abortStroke:null};
+const mime=f.type||guessMime(f.name);
+const p={name:f.name,key:(restoreDoc&&restoreDoc.key)||f.name+'|'+f.size,mime,fsize:f.size||0,tab:t,scale:1,rot:0,fit:'w',prevFit:'w',w:1,px:S.gap,py:S.gap,txt:[],an:[],hist:[],redo:[],delPages:[],hits:[],cur:0,vis:new Set(),pgs:[],col:'#ff3b30',hlCol:'#ffe600',brush:3,hlBrush:18,page:0,filter:0,tool:null,lastW:0,lastH:0,syncing:0,zSyncing:0,_activeTouch:0,_abortStroke:null};
 
-try{if(/pdf/i.test(f.type)||/\.pdf$/i.test(f.name)){await pdfReady;if(!window.pdfjsLib)throw Error('PDF.js could not load — check your internet connection');
+try{if(/pdf/i.test(mime)||/\.pdf$/i.test(f.name)){await pdfReady;if(!window.pdfjsLib)throw Error('PDF.js could not load — check your internet connection');
 
 const ab=await f.arrayBuffer();
+if(!restoreDoc||!restoreDoc._fromIdb)idbPutFile({key:p.key,name:f.name,type:mime,size:f.size||ab.byteLength,data:ab.slice(0),updatedAt:Date.now()}).then(()=>{if(typeof libOpen==='function'&&libOpen())updateLibSize()});
 
 p.pdf=await pdfjsLib.getDocument({data:ab,cMapUrl:CDN+'cmaps/',cMapPacked:true,standardFontDataUrl:CDN+'standard_fonts/'}).promise;const v=(await p.pdf.getPage(1)).getViewport({scale:1});p.base={w:v.width,h:v.height};p.n=p.pdf.numPages}
 
-else{p.url=URL.createObjectURL(f);p.img=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(Error('could not read image'));i.src=p.url});p.base={w:p.img.naturalWidth,h:p.img.naturalHeight};p.n=1}}
+else{
+if(!restoreDoc||!restoreDoc._fromIdb){f.arrayBuffer().then(ab=>idbPutFile({key:p.key,name:f.name,type:mime,size:f.size||ab.byteLength,data:ab,updatedAt:Date.now()}).then(()=>{if(typeof libOpen==='function'&&libOpen())updateLibSize()})).catch(()=>{})}
+p.url=URL.createObjectURL(f);p.img=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(Error('could not read image'));i.src=p.url});p.base={w:p.img.naturalWidth,h:p.img.naturalHeight};p.n=1}}
 
 catch(e){toast(f.name+': '+e.message);return null}
 
-const r=POS[p.key];p.resume=S.remember&&r&&p.n>1?Math.min(r[0],p.n-1):0;build(p);return p}
+if(restoreDoc){
+if(p.pdf&&Array.isArray(restoreDoc.keptPdfPages)&&restoreDoc.keptPdfPages.length){
+const valid=restoreDoc.keptPdfPages.filter(n=>Number.isInteger(n)&&n>=1&&n<=p.pdf.numPages);
+if(valid.length){p.keptPdfPages=valid;p.n=valid.length;const v1=(await p.pdf.getPage(valid[0])).getViewport({scale:1});p.base={w:v1.width,h:v1.height}}
+}
+p.rot=((restoreDoc.rot|0)%360+360)%360;
+p.filter=Math.max(0,Math.min(FILT.length-1,restoreDoc.filter|0));
+p.w=restoreDoc.w>0?restoreDoc.w:1;
+p.fit=(restoreDoc.fit==='w'||restoreDoc.fit==='p')?restoreDoc.fit:null;
+p.prevFit=restoreDoc.prevFit==='p'?'p':'w';
+p.scale=restoreDoc.scale>0?restoreDoc.scale:1;
+p.an=Array.isArray(restoreDoc.an)?cloneAn(restoreDoc.an):[];
+if(Array.isArray(restoreDoc.txt)&&restoreDoc.txt.length){p.txt=restoreDoc.txt;p._ocr=1}
+p.page=Math.max(0,Math.min(p.n-1,restoreDoc.page|0));
+p.restored=1;p.resume=0;
+p._restore={scale:p.scale,fit:p.fit,prevFit:p.prevFit,rot:p.rot,filter:p.filter,w:p.w,page:p.page,scrollTop:restoreDoc.scrollTop||0,scrollLeft:restoreDoc.scrollLeft||0,scrollRatioY:restoreDoc.scrollRatioY||0,scrollRatioX:restoreDoc.scrollRatioX||0,cw:restoreDoc.cw||0,ch:restoreDoc.ch||0};
+}else{
+const r=POS[p.key];p.resume=S.remember&&r&&p.n>1?Math.min(r[0],p.n-1):0;
+}
+build(p);return p}
 
 
 
@@ -986,7 +1255,8 @@ const fr=document.createDocumentFragment();
 
 for(let i=0;i<p.n;i++){const d=document.createElement('div');d.className='pg';d.dataset.i=i;d.innerHTML='<canvas class=pc></canvas><div class=hl></div><div class=tl></div><canvas class=an></canvas>';
 
-const g={p,i,pdfPageNum:i+1,el:d,cv:d.children[0],hl:d.children[1],tl:d.children[2],an:d.children[3],tok:0,top:0,w:0,h:0};p.pgs.push(g);setSize(p,g);fr.appendChild(d);pen(p,g,g.an)}
+const pdfPageNum=p.keptPdfPages?p.keptPdfPages[i]:(i+1);
+const g={p,i,pdfPageNum,el:d,cv:d.children[0],hl:d.children[1],tl:d.children[2],an:d.children[3],tok:0,top:0,w:0,h:0};p.pgs.push(g);setSize(p,g);fr.appendChild(d);pen(p,g,g.an)}
 
 G.appendChild(fr);recalcLayout(p);
 
@@ -1050,7 +1320,7 @@ const px=ev.deltaMode===1?ev.deltaY*36:ev.deltaMode===2?ev.deltaY*sc.clientHeigh
 
 smoothBy(p,px*S.speed)},{passive:false});
 
-sc.addEventListener('scroll',()=>{const n=performance.now();p.sct=n;if(p.raf)return;p.raf=requestAnimationFrame(()=>{p.raf=0;cur(p);badge(p);dockVals(p);
+sc.addEventListener('scroll',()=>{const n=performance.now();p.sct=n;if(p.raf)return;p.raf=requestAnimationFrame(()=>{p.raf=0;cur(p);badge(p);dockVals(p);if(p.ready&&!p._restore)scheduleSaveSession(p.tab);
 
 if(S.sync&&p.tab===T&&!p.syncing&&!T._syncLock){syncScrollFrom(p)}})},{passive:true});
 
@@ -1058,7 +1328,29 @@ p.ro=new ResizeObserver(()=>{const cw=sc.clientWidth,ch=sc.clientHeight;if(!cw)r
 
 const sameSize=cw===p.lastW&&ch===p.lastH;p.lastW=cw;p.lastH=ch;
 
-if(!p.ready){p.zSyncing=1;try{zoom(p,fitScale(p,p.fit||'w'),p.fit||'w')}finally{p.zSyncing=0}if(p.resume>0){const r=p.resume;p.resume=0;goPage(p,r+1,0);if(!p.restored)toast(`${p.name}: resumed at page ${r+1}`)}else goPage(p,1,0);p.restored=0;p.pgs.forEach(g=>p.io.observe(g.el));return}
+if(!p.ready){
+if(p._restore){
+const rs=p._restore;p._restore=null;p.restored=0;
+p.zSyncing=1;
+try{
+if(rs.fit==='w'||rs.fit==='p')zoom(p,fitScale(p,rs.fit),rs.fit);
+else{zoom(p,rs.scale||1,null);p.prevFit=rs.prevFit||'w'}
+}finally{p.zSyncing=0}
+const maxY=Math.max(0,sc.scrollHeight-sc.clientHeight),maxX=Math.max(0,sc.scrollWidth-sc.clientWidth);
+const samePane=!rs.cw||(Math.abs(cw-rs.cw)<=4&&Math.abs(ch-rs.ch)<=4);
+let ty=(samePane||!rs.fit)?(rs.scrollTop||0):(rs.scrollRatioY>0?rs.scrollRatioY*maxY:0);
+let tx=(samePane||!rs.fit)?(rs.scrollLeft||0):(rs.scrollRatioX>0?rs.scrollRatioX*maxX:0);
+const cl=clampScroll(p,tx,ty);
+if(cl.y===0&&rs.page>0&&(rs.scrollTop>0||rs.scrollRatioY>0))goPage(p,rs.page+1,0);
+else{sc.scrollTop=cl.y;sc.scrollLeft=cl.x}
+cur(p);
+const pnEl=$('.pn',p.el);if(pnEl)pnEl.value=p.page+1;
+if(p===A()){const dpg=$('#dpg');if(dpg)dpg.value=p.page+1}
+syncFitBtns(p);syncUndoBtns(p);dockVals(p);docUI();
+p.pgs.forEach(g=>p.io.observe(g.el));
+return;
+}
+p.zSyncing=1;try{zoom(p,fitScale(p,p.fit||'w'),p.fit||'w')}finally{p.zSyncing=0}if(p.resume>0){const r=p.resume;p.resume=0;goPage(p,r+1,0);if(!p.restored)toast(`${p.name}: resumed at page ${r+1}`)}else goPage(p,1,0);p.restored=0;p.pgs.forEach(g=>p.io.observe(g.el));return}
 
 if(!sameSize){if(p.fit)fitPreview(p);else{updatePanPad(p);const cl=clampScroll(p,sc.scrollLeft,sc.scrollTop);sc.scrollLeft=cl.x;sc.scrollTop=cl.y;syncPanCursor(p)}}});p.ro.observe(sc);
 
@@ -1276,7 +1568,9 @@ if(fit==='w'||fit==='p')zoom(o,fitScale(o,fit),fit);
 
 else zoom(o,o.scale*ratio,null);
 
-}finally{o.zSyncing=0}})}}
+}finally{o.zSyncing=0}})}
+
+if(p.ready&&!p._restore&&!p.zSyncing)scheduleSaveSession(p.tab)}
 
 const RQ=new Set();let RN=0;
 
@@ -1400,7 +1694,7 @@ p.txt[k]=data.words.filter(x=>x.text.trim()).map(x=>({t:x.text,x0:x.bbox.x0/W,y0
 
 toast(p.stop?`OCR stopped after ${done} page(s)`:'Done — text is now searchable (Ctrl+F)')}catch(e){toast('OCR failed: '+(e.message||e))}
 
-try{w&&await w.terminate()}catch(e){}p.busy=0;pr.style.display='none';bar.style.width=0;docUI();const q=$('.q',p.el).value;if(q)find(p,q)}
+try{w&&await w.terminate()}catch(e){}p.busy=0;pr.style.display='none';bar.style.width=0;docUI();if(done>0){p._ocr=1;scheduleSaveSession(p.tab)}const q=$('.q',p.el).value;if(q)find(p,q)}
 
 
 
@@ -1436,9 +1730,9 @@ if(dkOn()&&T){const c=$(`#dkc .dcd[data-p="${T.P.indexOf(p)}"]`);if(c){$$('[data
 
 if(p===A()&&dOpen()){const du=$('#ddoc [data-d=undo]'),dr=$('#ddoc [data-d=redo]');if(du)du.disabled=!u;if(dr)dr.disabled=!r}}
 
-function undoAnn(p){if(!p.hist.length)return toast('Nothing to undo');p.redo.push(cloneAn(p.an));p.an=p.hist.pop();p.pgs.forEach((g,i)=>g.done&&ann(p,i));syncUndoBtns(p)}
+function undoAnn(p){if(!p.hist.length)return toast('Nothing to undo');p.redo.push(cloneAn(p.an));p.an=p.hist.pop();p.pgs.forEach((g,i)=>g.done&&ann(p,i));syncUndoBtns(p);scheduleSaveSession(p.tab)}
 
-function redoAnn(p){if(!p.redo.length)return toast('Nothing to redo');p.hist.push(cloneAn(p.an));p.an=p.redo.pop();p.pgs.forEach((g,i)=>g.done&&ann(p,i));syncUndoBtns(p)}
+function redoAnn(p){if(!p.redo.length)return toast('Nothing to redo');p.hist.push(cloneAn(p.an));p.an=p.redo.pop();p.pgs.forEach((g,i)=>g.done&&ann(p,i));syncUndoBtns(p);scheduleSaveSession(p.tab)}
 
 function setStrokeColor(p,c){if(p.tool==='hl')p.hlCol=c;else if(p.tool==='pen')p.col=c;else{p.col=c;p.hlCol=c}
 
@@ -1546,7 +1840,7 @@ if(!raf)raf=requestAnimationFrame(go)};
 
 const onUp=v=>{if(v&&v.pointerId!==e.pointerId)return;cleanup();
 
-if(!aborted&&changed){p.hist.push(snap);if(p.hist.length>40)p.hist.shift();p.redo.length=0;syncUndoBtns(p)}go()};
+if(!aborted&&changed){p.hist.push(snap);if(p.hist.length>40)p.hist.shift();p.redo.length=0;syncUndoBtns(p);scheduleSaveSession(p.tab)}go()};
 
 if(e.pointerType!=='mouse'){
 
@@ -1598,7 +1892,7 @@ const q=$('.q',p.el).value;if(q)find(p,q);
 
 goPage(p,p.page+1,0);p.vis.forEach(k=>{if(p.pgs[k]&&!p.pgs[k].done)schedule(p,k)});
 
-dockSync();docUI();toast(`Removed page ${idx+1}`,'Undo',()=>undoDelPage(p))}
+dockSync();docUI();scheduleSaveSession(p.tab);toast(`Removed page ${idx+1}`,'Undo',()=>undoDelPage(p))}
 
 function undoDelPage(p){if(!p.delPages.length)return toast('No deleted pages to restore');
 
@@ -1620,7 +1914,7 @@ const pn=$('.pn',p.el);if(pn)pn.max=p.n;const pt=$('.ptot',p.el);if(pt)pt.textCo
 
 const q=$('.q',p.el).value;if(q)find(p,q);
 
-goPage(p,idx+1,0);if(item.g.done){ann(p,idx);overlay(p,idx)}schedule(p,idx);dockSync();docUI();toast(`Restored page ${idx+1}`)}
+goPage(p,idx+1,0);if(item.g.done){ann(p,idx);overlay(p,idx)}schedule(p,idx);dockSync();docUI();scheduleSaveSession(p.tab);toast(`Restored page ${idx+1}`)}
 
 function syncRestoreBtn(){const b=$('#dkrest');if(b){b.disabled=!CLOSED_DOCS.length;b.innerHTML=`<i data-lucide="rotate-ccw">↺</i> Restore closed${CLOSED_DOCS.length?` (${CLOSED_DOCS.length})`:''}`;ico()}}
 
@@ -1656,7 +1950,7 @@ G.appendChild(g.el);
 
 p.ro.observe(p.sc);
 
-t.P.splice(Math.min(item.idx,t.P.length),0,p);layout(t);goTab(t);setAct(p);syncGlobalFilterUI();
+t.P.splice(Math.min(item.idx,t.P.length),0,p);layout(t);goTab(t);setAct(p);syncGlobalFilterUI();scheduleSaveSession(t);
 
 toast(`Restored "${p.name}"`)}
 
@@ -1672,9 +1966,9 @@ if(af)af.value=String(val);if(rf)rf.value=String(val)}
 
 function setFilter(p,i){p.filter=i;p.sc.style.setProperty('--f',FILT[i]);p.sc.classList.toggle('darkpg',i===1);$('.fl',p.el).selectedIndex=i;const d=$('#dfl');if(d&&p===A())d.selectedIndex=i;
 
-if(dkOn()&&T){const kf=$(`#dkc .dcd[data-p="${T.P.indexOf(p)}"] .k-f`);if(kf)kf.selectedIndex=i}syncGlobalFilterUI()}
+if(dkOn()&&T){const kf=$(`#dkc .dcd[data-p="${T.P.indexOf(p)}"] .k-f`);if(kf)kf.selectedIndex=i}syncGlobalFilterUI();if(p.ready)scheduleSaveSession(p.tab)}
 
-function rotate(p){p.rot=(p.rot+90)%360;zoom(p,p.fit?fitScale(p,p.fit):p.scale,p.fit)}
+function rotate(p){p.rot=(p.rot+90)%360;zoom(p,p.fit?fitScale(p,p.fit):p.scale,p.fit);scheduleSaveSession(p.tab)}
 
 function kill(p,permanent=false){clearTimeout(p.pvt);clearTimeout(p.zt);clearTimeout(p.bt);
 
@@ -1690,13 +1984,13 @@ if(p.raf){cancelAnimationFrame(p.raf);p.raf=0}
 
 p.pz=null;stopAnim(p);$('#bcur').style.display='none';p.io.disconnect();p.ro.disconnect();p.stop=1;p.pgs.forEach(g=>{g.tok++;RQ.delete(g);try{g.task&&g.task.cancel()}catch(e){}});
 
-const t=p.tab,idx=t.P.indexOf(p);p.el.remove();t.P=t.P.filter(x=>x!==p);if(t.maxPane===p||t.P.length<2)t.maxPane=null;if(act===p)act=null;syncGlobalFilterUI();
+const t=p.tab,idx=t.P.indexOf(p);if(!permanent&&t.P.length===1){t._dirtyAt=Date.now();flushSaveSession()}p.el.remove();t.P=t.P.filter(x=>x!==p);if(t.maxPane===p||t.P.length<2)t.maxPane=null;if(act===p)act=null;syncGlobalFilterUI();
 
 if(permanent){try{p.pdf&&p.pdf.destroy()}catch(e){}if(p.url)URL.revokeObjectURL(p.url)}
 
-else{CLOSED_DOCS.push({p,tab:t,idx:Math.max(0,idx)});if(CLOSED_DOCS.length>10){const old=CLOSED_DOCS.shift();try{old.p.pdf&&old.p.pdf.destroy()}catch(e){}if(old.p.url)URL.revokeObjectURL(old.p.url)}syncRestoreBtn();toast(`Closed "${p.name}"`,'Undo',restoreClosed)}}
+else{CLOSED_DOCS.push({p,tab:t,idx:Math.max(0,idx)});if(CLOSED_DOCS.length>10){const old=CLOSED_DOCS.shift();try{old.p.pdf&&old.p.pdf.destroy()}catch(e){}if(old.p.url)URL.revokeObjectURL(old.p.url)}syncRestoreBtn();scheduleSaveSession(t.P.length?t:null,TABS.every(x=>x.P.length===0));toast(`Closed "${p.name}"`,'Undo',restoreClosed)}}
 
-function mv(p,d){const P=p.tab.P,i=P.indexOf(p),j=i+d;if(j<0||j>=P.length)return;[P[i],P[j]]=[P[j],P[i]];layout(p.tab)}
+function mv(p,d){const P=p.tab.P,i=P.indexOf(p),j=i+d;if(j<0||j>=P.length)return;[P[i],P[j]]=[P[j],P[i]];layout(p.tab);scheduleSaveSession(p.tab)}
 
 const ACT={zi:p=>zoom(p,p.scale*1.2),zo:p=>zoom(p,p.scale/1.2),z100:p=>zoom(p,1),fw:p=>{const k=p.page;zoom(p,fitScale(p,'w'),'w');goPage(p,k+1,0)},
 
@@ -1704,7 +1998,7 @@ fp:p=>{const k=p.page;zoom(p,fitScale(p,'p'),'p');goPage(p,k+1,0)},rot:rotate,pe
 
 undo:undoAnn,redo:redoAnn,delpg:delPage,undopg:undoDelPage,
 
-clr:p=>{if(!p.an.some(a=>a&&a.length))return toast('No drawings on this document');pushHist(p);p.an=[];p.pgs.forEach((g,i)=>g.done&&ann(p,i));toast('Cleared drawings','Undo',()=>undoAnn(p))},
+clr:p=>{if(!p.an.some(a=>a&&a.length))return toast('No drawings on this document');pushHist(p);p.an=[];p.pgs.forEach((g,i)=>g.done&&ann(p,i));scheduleSaveSession(p.tab);toast('Cleared drawings','Undo',()=>undoAnn(p))},
 
 ocr,find:openSearch,x:p=>{const t=p.tab;kill(p,false);layout(t)},l:p=>mv(p,-1),r:p=>mv(p,1),pp:p=>goPage(p,p.page),np:p=>goPage(p,p.page+2),menu:()=>openDrawer('doc')};
 
@@ -1760,7 +2054,7 @@ dirty.add(t);
 
 }
 
-dirty.forEach(tab=>layout(tab));
+dirty.forEach(tab=>{layout(tab);scheduleSaveSession(tab)});
 
 if(spill)toast('A tab holds 4 documents side by side — the rest opened in a new tab');goTab(t);syncGlobalFilterUI();ico()}
 
@@ -2124,6 +2418,250 @@ $('#exb').onclick=openExport;
 
 $('#ex-go').onclick=runExportZip;
 
+/* ================= Saved Tabs & PDFs UI & Restore ================= */
+
+const libOpen=()=>$('#libpanel').classList.contains('on');
+function formatBytes(b){if(!b||b<=0)return'0 KB';if(b<1024)return b+' B';if(b<1048576)return(b/1024).toFixed(1)+' KB';if(b<1073741824)return(b/1048576).toFixed(1)+' MB';return(b/1073741824).toFixed(2)+' GB'}
+function formatTimeAgo(ts){if(!ts)return'';const s=Math.max(0,Math.floor((Date.now()-ts)/1000));if(s<60)return'Just now';const m=Math.floor(s/60);if(m<60)return m+'m ago';const h=Math.floor(m/60);if(h<24)return h+'h ago';const d=Math.floor(h/24);if(d<7)return d+'d ago';return new Date(ts).toLocaleDateString(undefined,{month:'short',day:'numeric'})}
+
+async function updateLibSize(){
+const el=$('#lib-size');if(!el)return;
+const bytes=await idbStorageBytes();
+el.textContent=formatBytes(bytes)+' stored';
+}
+
+function renderLib(){
+const list=$('#lib-list');if(!list)return;
+const data=loadLibData();
+const q=(($('#lib-q')&&$('#lib-q').value)||'').trim().toLowerCase();
+const cards=[];
+data.tabs.forEach(st=>{
+const tMatch=!q||(st.name||'').toLowerCase().includes(q);
+const docs=tMatch?st.docs:st.docs.filter(d=>(d.name||'').toLowerCase().includes(q));
+if(!docs.length)return;
+const isLive=TABS.some(t=>t.uid===st.id&&t.P.length>0);
+const lay=(st.grid&&st.docs.length===4)?'2×2 grid':st.docs.length===1?'1 pane':`${st.docs.length} side-by-side`;
+const ago=formatTimeAgo(st.updatedAt);
+const exactDate=st.updatedAt?new Date(st.updatedAt).toLocaleString():'';
+const docRows=docs.map(d=>{
+const di=st.docs.indexOf(d);
+const strokes=(d.an||[]).reduce((sum,pg)=>sum+(pg?pg.length:0),0);
+const pgInfo=`Page ${(d.page||0)+1} / ${d.n||1}`;
+const zoomInfo=d.fit==='w'?'Fit width':d.fit==='p'?'Fit page':Math.round((d.scale||1)*100)+'%';
+const filtInfo=d.filter>0&&FN[d.filter]?FN[d.filter]:'';
+const rotInfo=(d.rot%360)!==0?`${d.rot}°`:'';
+return `<div class="lib-file" data-tid="${esc(st.id)}" data-di="${di}" tabindex="0" role="button" title="Open ${esc(d.name)}">
+<div class="lib-finfo">
+<div class="lib-fname">${esc(d.name)}</div>
+<div class="lib-fmeta"><span>${esc(pgInfo)}</span><span>${esc(zoomInfo)}</span>${filtInfo?`<span>${esc(filtInfo)}</span>`:''}${rotInfo?`<span>${esc(rotInfo)}</span>`:''}${strokes>0?`<span class="lib-ann">✎ ${strokes} stroke${strokes===1?'':'s'}</span>`:''}</div>
+</div>
+<div class="lib-factions">
+<button type="button" class="lib-open-doc" data-od-tid="${esc(st.id)}" data-od-di="${di}" title="Open this file">Open</button>
+<button type="button" class="lib-del" data-df-tid="${esc(st.id)}" data-df-di="${di}" title="Delete saved file"><i data-lucide="trash-2">🗑</i></button>
+</div>
+</div>`;
+}).join('');
+cards.push(`<section class="lib-card${isLive?' live':''}" data-tid="${esc(st.id)}">
+<div class="lib-ch">
+<div class="lib-ch-info">
+<div class="lib-tname" title="${esc(st.name)}">${esc(st.name)}</div>
+<div class="lib-badges">
+<span class="lib-badge">${st.docs.length} doc${st.docs.length===1?'':'s'}</span>
+<span class="lib-badge">${esc(lay)}</span>
+${ago?`<span class="lib-badge" title="${esc(exactDate)}">${esc(ago)}</span>`:''}
+${isLive?'<span class="lib-badge live">Open</span>':''}
+</div>
+</div>
+<div class="lib-ch-act">
+<button type="button" class="lib-open-tab" data-ot="${esc(st.id)}" title="Open full tab">Open Full Tab</button>
+<button type="button" class="lib-del" data-dt="${esc(st.id)}" title="Delete saved tab"><i data-lucide="trash-2">🗑</i></button>
+</div>
+</div>
+<div class="lib-files">${docRows}</div>
+</section>`);
+});
+list.innerHTML=cards.length?cards.join(''):`<div class="lib-empty">${data.tabs.length?'No saved tabs or PDFs match your search.':'No saved tabs or PDFs yet.<br>Any PDF or image you open is automatically saved here with your pages, zoom, filters, and drawings.'}</div>`;
+updateLibSize();
+ico();
+}
+
+function openLib(){
+if(dOpen()&&!S.pin)closeDrawer();
+if(dkOn())dockToggle(false);
+flushSaveSession();
+renderLib();
+$('#libscrim').classList.add('on');
+$('#libpanel').classList.add('on');
+$('#libb').classList.add('on');
+const q=$('#lib-q');if(q)setTimeout(()=>q.focus(),20);
+}
+
+function closeLib(){
+$('#libscrim').classList.remove('on');
+$('#libpanel').classList.remove('on');
+$('#libb').classList.remove('on');
+}
+
+const toggleLib=()=>libOpen()?closeLib():openLib();
+
+async function restoreSavedTab(savedTab,opts={}){
+if(!savedTab||!Array.isArray(savedTab.docs)||!savedTab.docs.length)return;
+const existing=TABS.find(t=>(t.uid===savedTab.id&&t.P.length>0)||(t.P.length===savedTab.docs.length&&t.P.every((p,i)=>p.key===savedTab.docs[i].key)));
+if(existing){
+goTab(existing);
+if(!opts.silent){closeLib();toast(`Switched to "${tabName(existing)}"`)}
+return;
+}
+const recs=await Promise.all(savedTab.docs.map(d=>idbGetFile(d.key)));
+const pairs=savedTab.docs.map((d,i)=>({doc:d,rec:recs[i]})).filter(x=>x.rec&&x.rec.data);
+if(!pairs.length){
+if(!opts.silent)toast('Saved file data was not found in browser storage');
+return;
+}
+const reuseEmpty=T&&T.P.length===0&&!T.custom;
+const t=reuseEmpty?T:newTab(false);
+t.uid=savedTab.id;
+t.custom=savedTab.custom||'';
+t.grid=savedTab.grid?1:0;
+t.gx=typeof savedTab.gx==='number'?savedTab.gx:.5;
+t.gy=typeof savedTab.gy==='number'?savedTab.gy:.5;
+t._dirtyAt=savedTab.updatedAt||Date.now();
+t.maxPane=null;
+for(const{doc,rec}of pairs.slice(0,4)){
+const fileObj=new File([rec.data],doc.name,{type:rec.type||doc.type||guessMime(doc.name)});
+const meta=Object.assign({},doc,{_fromIdb:true});
+const p=await mk(fileObj,t,meta);
+if(p)t.P.push(p);
+}
+if(!t.P.length){
+if(!reuseEmpty){t.ws.remove();TABS=TABS.filter(x=>x!==t);renderTabs()}
+return;
+}
+layout(t);
+goTab(t);
+const ap=t.P[Math.min(Math.max(0,savedTab.activePane|0),t.P.length-1)];
+if(ap)setAct(ap);
+syncGlobalFilterUI();
+ico();
+if(!opts.silent){
+closeLib();
+const missing=savedTab.docs.length-pairs.length;
+toast(missing?`Restored "${tabName(t)}" (${missing} missing file${missing===1?'':'s'} skipped)`:`Restored tab "${tabName(t)}"`);
+}
+}
+
+async function restoreSavedDoc(savedTab,docMeta){
+if(!docMeta)return;
+const inCur=T&&T.P.find(p=>p.key===docMeta.key);
+if(inCur){
+if(T.maxPane&&T.maxPane!==inCur)toggleMaxPane(inCur);else setAct(inCur);
+closeLib();
+toast(`Focused "${docMeta.name}"`);
+return;
+}
+for(const ot of TABS){
+const found=ot.P.find(p=>p.key===docMeta.key);
+if(found){
+goTab(ot);
+if(ot.maxPane&&ot.maxPane!==found)toggleMaxPane(found);else setAct(found);
+closeLib();
+toast(`Switched to "${docMeta.name}"`);
+return;
+}
+}
+const rec=await idbGetFile(docMeta.key);
+if(!rec||!rec.data)return toast('Saved file data was not found in browser storage');
+const targetTab=(T&&T.P.length<4)?T:newTab(false);
+targetTab.maxPane=null;
+const fileObj=new File([rec.data],docMeta.name,{type:rec.type||docMeta.type||guessMime(docMeta.name)});
+const meta=Object.assign({},docMeta,{w:targetTab.P.length===0?(docMeta.w||1):1,_fromIdb:true});
+const p=await mk(fileObj,targetTab,meta);
+if(!p){
+if(!targetTab.P.length&&targetTab!==T){targetTab.ws.remove();TABS=TABS.filter(x=>x!==targetTab);renderTabs()}
+return;
+}
+targetTab.P.push(p);
+layout(targetTab);
+goTab(targetTab);
+setAct(p);
+syncGlobalFilterUI();
+ico();
+closeLib();
+scheduleSaveSession(targetTab);
+toast(`Opened "${docMeta.name}"`);
+}
+
+async function deleteSavedTab(tabId){
+const data=loadLibData();
+data.tabs=data.tabs.filter(t=>t.id!==tabId);
+if(data.lastActiveUid===tabId)data.lastActiveUid=null;
+writeLibData(data);
+await gcLibraryFiles();
+renderLib();
+toast('Removed saved tab');
+}
+
+async function deleteSavedFile(tabId,docIdx){
+const data=loadLibData();
+const st=data.tabs.find(t=>t.id===tabId);
+if(!st)return;
+st.docs.splice(docIdx,1);
+if(!st.docs.length){
+data.tabs=data.tabs.filter(t=>t.id!==tabId);
+if(data.lastActiveUid===tabId)data.lastActiveUid=null;
+}
+writeLibData(data);
+await gcLibraryFiles();
+renderLib();
+toast('Removed saved file');
+}
+
+async function clearAllSaved(){
+const data=loadLibData();
+const bytes=await idbStorageBytes();
+if(!data.tabs.length&&!bytes)return toast('No saved tabs or files to clear');
+if(!confirm('Clear all saved tabs and PDFs from browser storage?'))return;
+clearTimeout(saveLibTimer);saveLibTimer=0;saveLibDirty=0;clearLastActiveOnSave=0;
+writeLibData({v:1,lastActiveUid:null,tabs:[]});
+await idbClearFiles();
+renderLib();
+toast('Cleared all saved tabs & PDFs');
+}
+
+async function autoRestoreLastSession(){
+if(!S.autoRestore)return;
+const data=loadLibData();
+if(!data.lastActiveUid||!data.tabs.length)return;
+const target=data.tabs.find(t=>t.id===data.lastActiveUid);
+if(target)await restoreSavedTab(target,{silent:true});
+}
+
+$('#libb').onclick=toggleLib;
+$('#lib-x').onclick=closeLib;
+$('#libscrim').onclick=closeLib;
+$('#lib-q').oninput=renderLib;
+$('#lib-clear').onclick=clearAllSaved;
+$('#lib-list').addEventListener('click',e=>{
+const delTab=e.target.closest('[data-dt]');
+if(delTab){e.stopPropagation();deleteSavedTab(delTab.dataset.dt);return}
+const openTabBtn=e.target.closest('[data-ot]');
+if(openTabBtn){e.stopPropagation();const st=loadLibData().tabs.find(t=>t.id===openTabBtn.dataset.ot);if(st)restoreSavedTab(st);return}
+const delFile=e.target.closest('[data-df-tid]');
+if(delFile){e.stopPropagation();deleteSavedFile(delFile.dataset.dfTid,+delFile.dataset.dfDi);return}
+const openDocBtn=e.target.closest('[data-od-tid]');
+if(openDocBtn){e.stopPropagation();const st=loadLibData().tabs.find(t=>t.id===openDocBtn.dataset.odTid);if(st)restoreSavedDoc(st,st.docs[+openDocBtn.dataset.odDi]);return}
+const row=e.target.closest('.lib-file');
+if(row){const st=loadLibData().tabs.find(t=>t.id===row.dataset.tid);if(st)restoreSavedDoc(st,st.docs[+row.dataset.di])}
+});
+$('#lib-list').addEventListener('keydown',e=>{
+if(e.key!=='Enter'&&e.key!==' ')return;
+const row=e.target.closest('.lib-file');
+if(!row||e.target.closest('button'))return;
+e.preventDefault();
+const st=loadLibData().tabs.find(t=>t.id===row.dataset.tid);
+if(st)restoreSavedDoc(st,st.docs[+row.dataset.di]);
+});
+
 
 
 /* ================= commands & shortcuts ================= */
@@ -2150,6 +2688,8 @@ const CMDS=[
 
 ['exportzip','Files & tabs','Export edited PDFs as ZIP','Ctrl+S',()=>openExport()],
 
+['library','Files & tabs','Saved tabs & PDFs','',()=>toggleLib()],
+
 ['szeq','Layout','Equal pane sizes','',()=>dockSize('eq')],
 
 ['add','Files & tabs','Add files to this tab','Ctrl+O',()=>pick(T)],
@@ -2162,7 +2702,7 @@ const CMDS=[
 
 ['prevtab','Files & tabs','Previous tab','[',()=>cycleTab(-1)],
 
-['renametab','Files & tabs','Rename this tab','',()=>{const n=prompt('Tab name',tabName(T));if(n!=null){T.custom=n.trim().slice(0,40);renderTabs()}}],
+['renametab','Files & tabs','Rename this tab','',()=>{const n=prompt('Tab name',tabName(T));if(n!=null){T.custom=n.trim().slice(0,40);renderTabs();scheduleSaveSession(T)}}],
 
 ['closetab','Files & tabs','Close this tab','Shift+X',()=>closeTab(T)],
 
@@ -2230,7 +2770,7 @@ const CMDS=[
 
 ['grid','Layout','2×2 grid (4 documents)','G',()=>toggleGrid()],
 
-['resetw','Layout','Reset pane sizes','',()=>{if(!T)return;T.maxPane=null;T.gx=T.gy=.5;T.P.forEach(p=>p.w=1);layout(T);flushFits(T);dockSync()}],
+['resetw','Layout','Reset pane sizes','',()=>{if(!T)return;T.maxPane=null;T.gx=T.gy=.5;T.P.forEach(p=>p.w=1);layout(T);flushFits(T);dockSync();scheduleSaveSession(T)}],
 
 ['pinmenu','Layout','Pin / unpin menu beside documents','',()=>{S.pin=S.pin?0:1;saveS();apply();if(S.pin)openDrawer()}],
 
@@ -2280,7 +2820,7 @@ $('#sreset').onclick=()=>{if(!confirm('Reset all settings to defaults?'))return;
 
 /* ================= drawer (left-corner menu) ================= */
 
-function openDrawer(sec){B_.classList.add('dopen');drawerTabs();docUI();ico();
+function openDrawer(sec){if(libOpen())closeLib();B_.classList.add('dopen');drawerTabs();docUI();ico();
 
 if(sec){const d=$(`#dr details[data-k="${sec}"]`);if(d){d.open=true;setTimeout(()=>d.scrollIntoView({block:'start',behavior:'smooth'}),60)}}}
 
@@ -2496,6 +3036,8 @@ function onEsc(){if($('#exp').classList.contains('on'))return closeExport();
 
 if($('#pal').classList.contains('on'))return closePal();
 
+if($('#libpanel').classList.contains('on'))return closeLib();
+
 if(dOpen()&&!S.pin)return closeDrawer();
 
 let did=0;if(T)T.P.forEach(p=>{if($('.sb',p.el).classList.contains('on')){closeSearch(p);did=1}});if(did)return;
@@ -2518,7 +3060,7 @@ addEventListener('keydown',e=>{
 
 if(e.key==='Alt'&&!altHeld){altHeld=true;if(T)T.P.forEach(syncPanCursor)}
 
-const activeModal=$('#exp').classList.contains('on')?$('#exp'):$('#pal').classList.contains('on')?$('#pal'):null;
+const activeModal=$('#exp').classList.contains('on')?$('#exp'):$('#pal').classList.contains('on')?$('#pal'):$('#libpanel').classList.contains('on')?$('#libpanel'):null;
 
 if(activeModal&&e.key==='Tab'){trapModalFocus(e,activeModal);return}
 
@@ -2664,7 +3206,7 @@ function dockSize(m){if(!T||T.P.length<2)return toast('Open 2 or more documents 
 
 T.P.forEach((p,i,L)=>p.w=m==='eq'?1:m==='60'?(i?1:1.5):m==='40'?(i===L.length-1?1.5:1):(p===a?2:1));T.gx=T.gy=.5;
 
-T.ws.classList.add('anim');layout(T);setTimeout(()=>{if(T.ws)T.ws.classList.remove('anim');flushFits(T);dockSync()},320)}
+T.ws.classList.add('anim');layout(T);setTimeout(()=>{if(T.ws)T.ws.classList.remove('anim');flushFits(T);dockSync();scheduleSaveSession(T)},320)}
 
 
 
@@ -2728,7 +3270,7 @@ else if(t.classList.contains('k-c'))setStrokeColor(p,t.value)});
 
 $('#dkc').addEventListener('change',e=>{const t=e.target,p=dkP(t);if(!p)return;
 
-if(t.classList.contains('k-w')){B_.classList.remove('resizing');flushFits(T)}
+if(t.classList.contains('k-w')){B_.classList.remove('resizing');flushFits(T);scheduleSaveSession(T)}
 
 else if(t.classList.contains('k-pn'))goPage(p,+t.value||1);
 
@@ -2750,7 +3292,7 @@ if(!dkOn())return;
 
 const el=e.target instanceof Element?e.target:e.target.parentElement;
 
-if(!el||el.closest('#dock,#dkb,#dr,#tabs,#fabs,#pl,#pal,#exp,#ts'))return;
+if(!el||el.closest('#dock,#dkb,#dr,#tabs,#fabs,#pl,#pal,#exp,#libpanel,#libscrim,#libb,#ts'))return;
 
 dockDismissedAt=performance.now();
 
@@ -2802,7 +3344,7 @@ const el=toEl(t);
 
 if(!el)return null;
 
-if(el.closest('.spl,#dock,#dr,#tabs,#fabs,#pl,#pal,#exp,.pb,.sb,.pr'))return null;
+if(el.closest('.spl,#dock,#dr,#tabs,#fabs,#pl,#pal,#exp,#libpanel,#libscrim,.pb,.sb,.pr'))return null;
 
 const pn=el.closest('.pane');
 
@@ -3004,7 +3546,7 @@ if(dkOn()){
 
 const firstEl=e.changedTouches[0]?toEl(e.changedTouches[0]):null;
 
-if(firstEl&&!firstEl.closest('#dock,#dkb,#dr,#tabs,#fabs,#pl,#pal,#exp,#ts')){
+if(firstEl&&!firstEl.closest('#dock,#dkb,#dr,#tabs,#fabs,#pl,#pal,#exp,#libpanel,#libscrim,#libb,#ts')){
 
 dockDismissedAt=performance.now();
 
@@ -3018,7 +3560,7 @@ return;
 
 }
 
-if(!S.touch||$('#exp').classList.contains('on'))return;
+if(!S.touch||$('#exp').classList.contains('on')||$('#libpanel').classList.contains('on'))return;
 
 const affected=new Set();
 
@@ -3340,11 +3882,11 @@ st.mode='idle';st.tfTap=null;st.vel=[];
 
 function checkTrackpadTwoFingerDoubleTap(e,fromContextMenu=false){
 
-if(!S.touch||!T||T.P.length<2||$('#exp').classList.contains('on')||$('#pal').classList.contains('on'))return false;
+if(!S.touch||!T||T.P.length<2||$('#exp').classList.contains('on')||$('#pal').classList.contains('on')||$('#libpanel').classList.contains('on'))return false;
 
 const el=e.target instanceof Element?e.target:(e.target&&e.target.parentElement);
 
-if(!el||el.closest('.spl,#dock,#dr,#tabs,#fabs,#pl,#pal,#exp,.pb,.sb,.pr'))return false;
+if(!el||el.closest('.spl,#dock,#dr,#tabs,#fabs,#pl,#pal,#exp,#libpanel,#libscrim,.pb,.sb,.pr'))return false;
 
 const sc=el.closest('.sc');
 
@@ -3502,6 +4044,6 @@ else{stopAnimX(p);p.sc.scrollLeft=clampScroll(p,p.sc.scrollLeft+dx,p.sc.scrollTo
 
 /* ================= start ================= */
 
-apply();newTab(true);keysUI();tmReset();rfill();ico();
+apply();newTab(true);keysUI();tmReset();rfill();ico();autoRestoreLastSession();idle(()=>gcLibraryFiles());
 
 </script></body></html>
