@@ -454,8 +454,16 @@ body.tg:not(.tsel) .tl span{user-select:none;-webkit-user-select:none}
 .lib-del{padding:5px 6px;background:var(--pn);color:var(--mut);border:1px solid var(--bd)}
 .lib-del:hover{background:#e5484d;border-color:#e5484d;color:#fff}
 .lib-files{display:flex;flex-direction:column;gap:5px}
-.lib-file{display:flex;align-items:center;gap:8px;padding:7px 8px;border-radius:8px;background:var(--pn);border:1px solid var(--bd);cursor:pointer;transition:border-color .15s,background .12s}
-.lib-file:hover{border-color:var(--ac);background:var(--hv)}
+.lib-file{display:flex;flex-direction:column;gap:7px;padding:7px 8px;border-radius:8px;background:var(--pn);border:1px solid var(--bd);cursor:pointer;transition:border-color .15s,background .12s;touch-action:manipulation}
+.lib-file:hover,.lib-file.exp{border-color:var(--ac)}
+.lib-file:not(.exp):hover{background:var(--hv)}
+.lib-file-main{display:flex;align-items:center;gap:8px;min-width:0}
+.lib-file-pick{display:flex;gap:6px;padding-top:7px;border-top:1px solid var(--bd)}
+.lib-file-pick button{flex:1;justify-content:center;font-size:12px;padding:6px 8px;touch-action:manipulation}
+.lib-pick-cur{background:var(--ac);color:#0b1020;font-weight:600}
+.lib-pick-cur:hover{filter:brightness(1.07);background:var(--ac)}
+.lib-pick-new{background:var(--pn2);border:1px solid var(--bd)}
+.lib-pick-new:hover{border-color:var(--ac)}
 .lib-finfo{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
 .lib-fname{font-weight:500;font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lib-fmeta{display:flex;flex-wrap:wrap;gap:4px 8px;font-size:11px;color:var(--mut);align-items:center}
@@ -480,7 +488,7 @@ body.tg:not(.tsel) .tl span{user-select:none;-webkit-user-select:none}
 
 
 
-<div id="fabs"><button id="libb" title="Saved tabs &amp; PDFs" aria-label="Saved tabs and PDFs"><i data-lucide="library">📚</i></button><button id="exb" title="Export edited PDFs as ZIP (Ctrl+S)" aria-label="Export edited PDFs as ZIP"><i data-lucide="download">⬇</i></button><button id="fsb" title="Fullscreen (M)" aria-label="Toggle fullscreen"><i data-lucide="maximize-2">⛶</i></button><button id="dkb" title="Page controls (C)" aria-label="Page controls"><i data-lucide="panel-top">▤</i></button><button id="fab" title="Menu &amp; settings (H)" aria-label="Menu and settings"><i data-lucide="menu">☰</i></button></div>
+<div id="fabs"><button id="libb" title="Saved tabs &amp; PDFs (V)" aria-label="Saved tabs and PDFs"><i data-lucide="library">📚</i></button><button id="exb" title="Export edited PDFs as ZIP (Ctrl+S)" aria-label="Export edited PDFs as ZIP"><i data-lucide="download">⬇</i></button><button id="fsb" title="Fullscreen (M)" aria-label="Toggle fullscreen"><i data-lucide="maximize-2">⛶</i></button><button id="dkb" title="Page controls (C)" aria-label="Page controls"><i data-lucide="panel-top">▤</i></button><button id="fab" title="Menu &amp; settings (H)" aria-label="Menu and settings"><i data-lucide="menu">☰</i></button></div>
 
 <div id="tp" title="Timer — click to open"></div>
 
@@ -726,12 +734,13 @@ return _idbP;
 }
 
 async function idbPutFile(rec){
+if(!rec||!rec.data||!(rec.data.byteLength>0))return false;
 const db=await openFilesDB();if(!db)return false;
 return new Promise(res=>{
 try{
 const tx=db.transaction(IDB_STORE,'readwrite'),st=tx.objectStore(IDB_STORE);
-const chk=st.getKey(rec.key);
-chk.onsuccess=()=>{if(chk.result!==undefined){res(true);return}st.put(rec)};
+const chk=st.get(rec.key);
+chk.onsuccess=()=>{const ex=chk.result;if(ex&&ex.data&&ex.data.byteLength>0){res(true);return}st.put(rec)};
 chk.onerror=()=>st.put(rec);
 tx.oncomplete=()=>res(true);tx.onerror=()=>res(false);tx.onabort=()=>res(false);
 }catch(e){res(false)}
@@ -849,11 +858,10 @@ docs:t.P.map(serializeDoc)
 };
 }
 
-let saveLibTimer=0,saveLibDirty=0,clearLastActiveOnSave=0;
-function scheduleSaveSession(tab=null,markEmpty=false){
+let saveLibTimer=0,saveLibDirty=0;
+function scheduleSaveSession(tab=null){
 if(tab)tab._dirtyAt=Date.now();
 saveLibDirty=1;
-if(markEmpty)clearLastActiveOnSave=1;
 clearTimeout(saveLibTimer);
 saveLibTimer=setTimeout(flushSaveSession,600);
 }
@@ -868,19 +876,27 @@ if(nonEmpty.length){
 nonEmpty.forEach(t=>{
 if(!t.uid)t.uid=genTabUid();
 const rec=serializeTab(t),idx=data.tabs.findIndex(x=>x.id===t.uid);
-if(idx>=0)data.tabs[idx]=rec;else data.tabs.unshift(rec);
+if(idx>=0){
+if(t._preserveDocs&&Array.isArray(data.tabs[idx].docs)&&data.tabs[idx].docs.length>rec.docs.length){
+const liveMap=new Map(rec.docs.map(d=>[d.key,d]));
+rec.docs=data.tabs[idx].docs.map(d=>liveMap.get(d.key)||d);
+rec.grid=data.tabs[idx].grid;rec.gx=data.tabs[idx].gx;rec.gy=data.tabs[idx].gy;
+if(!t.custom){rec.name=data.tabs[idx].name;rec.custom=data.tabs[idx].custom||''}
+}
+data.tabs[idx]=rec;
+}else data.tabs.unshift(rec);
 });
 data.tabs.sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
 data.lastActiveUid=(T&&T.P.length>0)?T.uid:nonEmpty[0].uid;
-clearLastActiveOnSave=0;
-}else if(clearLastActiveOnSave){
-data.lastActiveUid=null;
-clearLastActiveOnSave=0;
+}else{
+if(!data.lastActiveUid||(data.tabs.length&&!data.tabs.some(x=>x.id===data.lastActiveUid))){
+data.lastActiveUid=data.tabs[0]?data.tabs[0].id:null;
 }else{
 return;
 }
+}
 writeLibData(data);
-if(typeof libOpen==='function'&&libOpen())renderLib();
+if(typeof libOpen==='function'&&libOpen()&&!libExp)renderLib();
 }
 
 document.addEventListener('visibilitychange',()=>{if(document.hidden)flushSaveSession()});
@@ -978,7 +994,7 @@ if(t.P.length){t._dirtyAt=Date.now();flushSaveSession()}
 
 t.maxPane=null;[...t.P].forEach(p=>kill(p,true));t.ws.remove();const i=TABS.indexOf(t);TABS.splice(i,1);
 
-if(!TABS.length){T=null;newTab(true)}else if(T===t){T=null;goTab(TABS[Math.min(i,TABS.length-1)])}renderTabs();syncGlobalFilterUI();scheduleSaveSession(T&&T.P.length?T:null,TABS.every(x=>x.P.length===0))}
+if(!TABS.length){T=null;newTab(true)}else if(T===t){T=null;goTab(TABS[Math.min(i,TABS.length-1)])}renderTabs();syncGlobalFilterUI();if(T&&T.P.length)scheduleSaveSession(T)}
 
 function cycleTab(d){if(TABS.length<2)return toast('Only one tab open — press N for a new tab');goTab(TABS[(TABS.indexOf(T)+d+TABS.length)%TABS.length]);if(!B_.classList.contains('tabs-on'))toast('Tab: '+tabName(T))}
 
@@ -1341,7 +1357,9 @@ const samePane=!rs.cw||(Math.abs(cw-rs.cw)<=4&&Math.abs(ch-rs.ch)<=4);
 let ty=(samePane||!rs.fit)?(rs.scrollTop||0):(rs.scrollRatioY>0?rs.scrollRatioY*maxY:0);
 let tx=(samePane||!rs.fit)?(rs.scrollLeft||0):(rs.scrollRatioX>0?rs.scrollRatioX*maxX:0);
 const cl=clampScroll(p,tx,ty);
-if(cl.y===0&&rs.page>0&&(rs.scrollTop>0||rs.scrollRatioY>0))goPage(p,rs.page+1,0);
+const pgObj=p.pgs[rs.page];
+const nearPageTop=pgObj&&(samePane||!rs.fit)&&Math.abs((rs.scrollTop||0)-(pgObj.top-S.gap))<=S.gap+6;
+if(nearPageTop||(cl.y===0&&rs.page>0&&(rs.scrollTop>0||rs.scrollRatioY>0))){goPage(p,rs.page+1,0);if(cl.x>0)sc.scrollLeft=cl.x}
 else{sc.scrollTop=cl.y;sc.scrollLeft=cl.x}
 cur(p);
 const pnEl=$('.pn',p.el);if(pnEl)pnEl.value=p.page+1;
@@ -1464,7 +1482,7 @@ function pageAt(p,y){const G=p.pgs;if(!G.length)return 0;let lo=0,hi=G.length-1;
 
 function cur(p){if(!p.n)return;const sc=p.sc,atEnd=sc.scrollHeight>sc.clientHeight+4&&sc.scrollTop+sc.clientHeight>=sc.scrollHeight-4;
 
-const k=atEnd?p.n-1:pageAt(p,sc.scrollTop+sc.clientHeight*.3);if(k===p.page)return;p.page=k;const n=$('.pn',p.el);if(document.activeElement!==n)n.value=k+1;savePos(p);dockVals(p);if(p===A()){const d=$('#dpg');if(d&&document.activeElement!==d)d.value=k+1}}
+const k=atEnd?p.n-1:pageAt(p,sc.scrollTop+sc.clientHeight*.3);if(k===p.page)return;p.page=k;const n=$('.pn',p.el);if(document.activeElement!==n)n.value=k+1;savePos(p);dockVals(p);if(p===A()){const d=$('#dpg');if(d&&document.activeElement!==d)d.value=k+1}if(p.ready&&!p._restore)scheduleSaveSession(p.tab)}
 
 function badge(p){if(!S.pageBadge||p.n<2)return;const b=$('.pi',p.el);b.textContent=`${p.page+1} / ${p.n}`;b.classList.add('on');clearTimeout(p.bt);p.bt=setTimeout(()=>b.classList.remove('on'),900)}
 
@@ -1984,13 +2002,13 @@ if(p.raf){cancelAnimationFrame(p.raf);p.raf=0}
 
 p.pz=null;stopAnim(p);$('#bcur').style.display='none';p.io.disconnect();p.ro.disconnect();p.stop=1;p.pgs.forEach(g=>{g.tok++;RQ.delete(g);try{g.task&&g.task.cancel()}catch(e){}});
 
-const t=p.tab,idx=t.P.indexOf(p);if(!permanent&&t.P.length===1){t._dirtyAt=Date.now();flushSaveSession()}p.el.remove();t.P=t.P.filter(x=>x!==p);if(t.maxPane===p||t.P.length<2)t.maxPane=null;if(act===p)act=null;syncGlobalFilterUI();
+const t=p.tab,idx=t.P.indexOf(p);if(!permanent&&t.P.length>=1){t._dirtyAt=Date.now();flushSaveSession();if(t.P.length>1)t._preserveDocs=true}p.el.remove();t.P=t.P.filter(x=>x!==p);if(t.maxPane===p||t.P.length<2)t.maxPane=null;if(act===p)act=null;syncGlobalFilterUI();
 
 if(permanent){try{p.pdf&&p.pdf.destroy()}catch(e){}if(p.url)URL.revokeObjectURL(p.url)}
 
-else{CLOSED_DOCS.push({p,tab:t,idx:Math.max(0,idx)});if(CLOSED_DOCS.length>10){const old=CLOSED_DOCS.shift();try{old.p.pdf&&old.p.pdf.destroy()}catch(e){}if(old.p.url)URL.revokeObjectURL(old.p.url)}syncRestoreBtn();scheduleSaveSession(t.P.length?t:null,TABS.every(x=>x.P.length===0));toast(`Closed "${p.name}"`,'Undo',restoreClosed)}}
+else{CLOSED_DOCS.push({p,tab:t,idx:Math.max(0,idx)});if(CLOSED_DOCS.length>10){const old=CLOSED_DOCS.shift();try{old.p.pdf&&old.p.pdf.destroy()}catch(e){}if(old.p.url)URL.revokeObjectURL(old.p.url)}syncRestoreBtn();toast(`Closed "${p.name}"`,'Undo',restoreClosed)}}
 
-function mv(p,d){const P=p.tab.P,i=P.indexOf(p),j=i+d;if(j<0||j>=P.length)return;[P[i],P[j]]=[P[j],P[i]];layout(p.tab);scheduleSaveSession(p.tab)}
+function mv(p,d){const P=p.tab.P,i=P.indexOf(p),j=i+d;if(j<0||j>=P.length)return;[P[i],P[j]]=[P[j],P[i]];p.tab._preserveDocs=false;layout(p.tab);scheduleSaveSession(p.tab)}
 
 const ACT={zi:p=>zoom(p,p.scale*1.2),zo:p=>zoom(p,p.scale/1.2),z100:p=>zoom(p,1),fw:p=>{const k=p.page;zoom(p,fitScale(p,'w'),'w');goPage(p,k+1,0)},
 
@@ -2054,7 +2072,7 @@ dirty.add(t);
 
 }
 
-dirty.forEach(tab=>{layout(tab);scheduleSaveSession(tab)});
+dirty.forEach(tab=>{tab._preserveDocs=false;layout(tab);scheduleSaveSession(tab)});
 
 if(spill)toast('A tab holds 4 documents side by side — the rest opened in a new tab');goTab(t);syncGlobalFilterUI();ico()}
 
@@ -2421,6 +2439,7 @@ $('#ex-go').onclick=runExportZip;
 /* ================= Saved Tabs & PDFs UI & Restore ================= */
 
 const libOpen=()=>$('#libpanel').classList.contains('on');
+let libExp=null;
 function formatBytes(b){if(!b||b<=0)return'0 KB';if(b<1024)return b+' B';if(b<1048576)return(b/1024).toFixed(1)+' KB';if(b<1073741824)return(b/1048576).toFixed(1)+' MB';return(b/1073741824).toFixed(2)+' GB'}
 function formatTimeAgo(ts){if(!ts)return'';const s=Math.max(0,Math.floor((Date.now()-ts)/1000));if(s<60)return'Just now';const m=Math.floor(s/60);if(m<60)return m+'m ago';const h=Math.floor(m/60);if(h<24)return h+'h ago';const d=Math.floor(h/24);if(d<7)return d+'d ago';return new Date(ts).toLocaleDateString(undefined,{month:'short',day:'numeric'})}
 
@@ -2430,8 +2449,9 @@ const bytes=await idbStorageBytes();
 el.textContent=formatBytes(bytes)+' stored';
 }
 
-function renderLib(){
+function renderLib(skipSize=false){
 const list=$('#lib-list');if(!list)return;
+const prevScroll=list.scrollTop;
 const data=loadLibData();
 const q=(($('#lib-q')&&$('#lib-q').value)||'').trim().toLowerCase();
 const cards=[];
@@ -2439,26 +2459,30 @@ data.tabs.forEach(st=>{
 const tMatch=!q||(st.name||'').toLowerCase().includes(q);
 const docs=tMatch?st.docs:st.docs.filter(d=>(d.name||'').toLowerCase().includes(q));
 if(!docs.length)return;
-const isLive=TABS.some(t=>t.uid===st.id&&t.P.length>0);
+const isLive=TABS.some(t=>t.P.length===st.docs.length&&t.P.every((p,i)=>p.key===st.docs[i].key));
 const lay=(st.grid&&st.docs.length===4)?'2×2 grid':st.docs.length===1?'1 pane':`${st.docs.length} side-by-side`;
 const ago=formatTimeAgo(st.updatedAt);
 const exactDate=st.updatedAt?new Date(st.updatedAt).toLocaleString():'';
 const docRows=docs.map(d=>{
 const di=st.docs.indexOf(d);
+const isExp=!!(libExp&&libExp.tid===st.id&&libExp.di===di);
 const strokes=(d.an||[]).reduce((sum,pg)=>sum+(pg?pg.length:0),0);
 const pgInfo=`Page ${(d.page||0)+1} / ${d.n||1}`;
 const zoomInfo=d.fit==='w'?'Fit width':d.fit==='p'?'Fit page':Math.round((d.scale||1)*100)+'%';
 const filtInfo=d.filter>0&&FN[d.filter]?FN[d.filter]:'';
 const rotInfo=(d.rot%360)!==0?`${d.rot}°`:'';
-return `<div class="lib-file" data-tid="${esc(st.id)}" data-di="${di}" tabindex="0" role="button" title="Open ${esc(d.name)}">
+return `<div class="lib-file${isExp?' exp':''}" data-tid="${esc(st.id)}" data-di="${di}" tabindex="0" role="button" title="${isExp?'Choose where to open':'Open '+esc(d.name)}">
+<div class="lib-file-main">
 <div class="lib-finfo">
 <div class="lib-fname">${esc(d.name)}</div>
 <div class="lib-fmeta"><span>${esc(pgInfo)}</span><span>${esc(zoomInfo)}</span>${filtInfo?`<span>${esc(filtInfo)}</span>`:''}${rotInfo?`<span>${esc(rotInfo)}</span>`:''}${strokes>0?`<span class="lib-ann">✎ ${strokes} stroke${strokes===1?'':'s'}</span>`:''}</div>
 </div>
 <div class="lib-factions">
-<button type="button" class="lib-open-doc" data-od-tid="${esc(st.id)}" data-od-di="${di}" title="Open this file">Open</button>
+<button type="button" class="lib-open-doc" data-od-tid="${esc(st.id)}" data-od-di="${di}" aria-expanded="${isExp?'true':'false'}" title="Open this file">Open</button>
 <button type="button" class="lib-del" data-df-tid="${esc(st.id)}" data-df-di="${di}" title="Delete saved file"><i data-lucide="trash-2">🗑</i></button>
 </div>
+</div>
+${isExp?`<div class="lib-file-pick"><button type="button" class="lib-pick-cur" data-cur-tid="${esc(st.id)}" data-cur-di="${di}">In this tab</button><button type="button" class="lib-pick-new" data-new-tid="${esc(st.id)}" data-new-di="${di}">Separate tab</button></div>`:''}
 </div>`;
 }).join('');
 cards.push(`<section class="lib-card${isLive?' live':''}" data-tid="${esc(st.id)}">
@@ -2481,13 +2505,15 @@ ${isLive?'<span class="lib-badge live">Open</span>':''}
 </section>`);
 });
 list.innerHTML=cards.length?cards.join(''):`<div class="lib-empty">${data.tabs.length?'No saved tabs or PDFs match your search.':'No saved tabs or PDFs yet.<br>Any PDF or image you open is automatically saved here with your pages, zoom, filters, and drawings.'}</div>`;
-updateLibSize();
+list.scrollTop=prevScroll;
+if(!skipSize)updateLibSize();
 ico();
 }
 
 function openLib(){
 if(dOpen()&&!S.pin)closeDrawer();
 if(dkOn())dockToggle(false);
+libExp=null;
 flushSaveSession();
 renderLib();
 $('#libscrim').classList.add('on');
@@ -2497,6 +2523,7 @@ const q=$('#lib-q');if(q)setTimeout(()=>q.focus(),20);
 }
 
 function closeLib(){
+libExp=null;
 $('#libscrim').classList.remove('on');
 $('#libpanel').classList.remove('on');
 $('#libb').classList.remove('on');
@@ -2506,21 +2533,23 @@ const toggleLib=()=>libOpen()?closeLib():openLib();
 
 async function restoreSavedTab(savedTab,opts={}){
 if(!savedTab||!Array.isArray(savedTab.docs)||!savedTab.docs.length)return;
-const existing=TABS.find(t=>(t.uid===savedTab.id&&t.P.length>0)||(t.P.length===savedTab.docs.length&&t.P.every((p,i)=>p.key===savedTab.docs[i].key)));
+const existing=TABS.find(t=>t.P.length===savedTab.docs.length&&t.P.every((p,i)=>p.key===savedTab.docs[i].key));
 if(existing){
 goTab(existing);
 if(!opts.silent){closeLib();toast(`Switched to "${tabName(existing)}"`)}
 return;
 }
 const recs=await Promise.all(savedTab.docs.map(d=>idbGetFile(d.key)));
-const pairs=savedTab.docs.map((d,i)=>({doc:d,rec:recs[i]})).filter(x=>x.rec&&x.rec.data);
+const pairs=savedTab.docs.map((d,i)=>({doc:d,rec:recs[i]})).filter(x=>x.rec&&x.rec.data&&x.rec.data.byteLength>0);
 if(!pairs.length){
 if(!opts.silent)toast('Saved file data was not found in browser storage');
 return;
 }
-const reuseEmpty=T&&T.P.length===0&&!T.custom;
+const reuseEmpty=TABS.length===1&&T&&T.P.length===0&&!T.custom;
 const t=reuseEmpty?T:newTab(false);
-t.uid=savedTab.id;
+const uidInUse=TABS.some(x=>x!==t&&x.uid===savedTab.id);
+t.uid=uidInUse?genTabUid():savedTab.id;
+t._preserveDocs=false;
 t.custom=savedTab.custom||'';
 t.grid=savedTab.grid?1:0;
 t.gx=typeof savedTab.gx==='number'?savedTab.gx:.5;
@@ -2550,8 +2579,9 @@ toast(missing?`Restored "${tabName(t)}" (${missing} missing file${missing===1?''
 }
 }
 
-async function restoreSavedDoc(savedTab,docMeta){
+async function restoreSavedDoc(savedTab,docMeta,mode='current'){
 if(!docMeta)return;
+if(mode==='current'){
 const inCur=T&&T.P.find(p=>p.key===docMeta.key);
 if(inCur){
 if(T.maxPane&&T.maxPane!==inCur)toggleMaxPane(inCur);else setAct(inCur);
@@ -2559,20 +2589,16 @@ closeLib();
 toast(`Focused "${docMeta.name}"`);
 return;
 }
-for(const ot of TABS){
-const found=ot.P.find(p=>p.key===docMeta.key);
-if(found){
-goTab(ot);
-if(ot.maxPane&&ot.maxPane!==found)toggleMaxPane(found);else setAct(found);
-closeLib();
-toast(`Switched to "${docMeta.name}"`);
+if(T&&T.P.length>=4){
+toast('Current tab already has 4 documents — choose Separate tab instead');
 return;
 }
 }
 const rec=await idbGetFile(docMeta.key);
-if(!rec||!rec.data)return toast('Saved file data was not found in browser storage');
-const targetTab=(T&&T.P.length<4)?T:newTab(false);
+if(!rec||!rec.data||!(rec.data.byteLength>0))return toast('Saved file data was not found in browser storage');
+const targetTab=mode==='separate'?newTab(false):(T||newTab(false));
 targetTab.maxPane=null;
+targetTab._preserveDocs=false;
 const fileObj=new File([rec.data],docMeta.name,{type:rec.type||docMeta.type||guessMime(docMeta.name)});
 const meta=Object.assign({},docMeta,{w:targetTab.P.length===0?(docMeta.w||1):1,_fromIdb:true});
 const p=await mk(fileObj,targetTab,meta);
@@ -2588,13 +2614,14 @@ syncGlobalFilterUI();
 ico();
 closeLib();
 scheduleSaveSession(targetTab);
-toast(`Opened "${docMeta.name}"`);
+toast(mode==='separate'?`Opened "${docMeta.name}" in a new tab`:`Opened "${docMeta.name}"`);
 }
 
 async function deleteSavedTab(tabId){
+libExp=null;
 const data=loadLibData();
 data.tabs=data.tabs.filter(t=>t.id!==tabId);
-if(data.lastActiveUid===tabId)data.lastActiveUid=null;
+if(data.lastActiveUid===tabId)data.lastActiveUid=data.tabs[0]?data.tabs[0].id:null;
 writeLibData(data);
 await gcLibraryFiles();
 renderLib();
@@ -2602,13 +2629,14 @@ toast('Removed saved tab');
 }
 
 async function deleteSavedFile(tabId,docIdx){
+libExp=null;
 const data=loadLibData();
 const st=data.tabs.find(t=>t.id===tabId);
 if(!st)return;
 st.docs.splice(docIdx,1);
 if(!st.docs.length){
 data.tabs=data.tabs.filter(t=>t.id!==tabId);
-if(data.lastActiveUid===tabId)data.lastActiveUid=null;
+if(data.lastActiveUid===tabId)data.lastActiveUid=data.tabs[0]?data.tabs[0].id:null;
 }
 writeLibData(data);
 await gcLibraryFiles();
@@ -2621,7 +2649,8 @@ const data=loadLibData();
 const bytes=await idbStorageBytes();
 if(!data.tabs.length&&!bytes)return toast('No saved tabs or files to clear');
 if(!confirm('Clear all saved tabs and PDFs from browser storage?'))return;
-clearTimeout(saveLibTimer);saveLibTimer=0;saveLibDirty=0;clearLastActiveOnSave=0;
+libExp=null;
+clearTimeout(saveLibTimer);saveLibTimer=0;saveLibDirty=0;
 writeLibData({v:1,lastActiveUid:null,tabs:[]});
 await idbClearFiles();
 renderLib();
@@ -2629,17 +2658,20 @@ toast('Cleared all saved tabs & PDFs');
 }
 
 async function autoRestoreLastSession(){
-if(!S.autoRestore)return;
 const data=loadLibData();
-if(!data.lastActiveUid||!data.tabs.length)return;
-const target=data.tabs.find(t=>t.id===data.lastActiveUid);
+if(!data.tabs.length)return;
+if(S.autoRestore){
+const target=(data.lastActiveUid&&data.tabs.find(t=>t.id===data.lastActiveUid))||data.tabs[0];
 if(target)await restoreSavedTab(target,{silent:true});
+}else{
+openLib();
+}
 }
 
 $('#libb').onclick=toggleLib;
 $('#lib-x').onclick=closeLib;
 $('#libscrim').onclick=closeLib;
-$('#lib-q').oninput=renderLib;
+$('#lib-q').oninput=()=>{libExp=null;renderLib()};
 $('#lib-clear').onclick=clearAllSaved;
 $('#lib-list').addEventListener('click',e=>{
 const delTab=e.target.closest('[data-dt]');
@@ -2648,18 +2680,34 @@ const openTabBtn=e.target.closest('[data-ot]');
 if(openTabBtn){e.stopPropagation();const st=loadLibData().tabs.find(t=>t.id===openTabBtn.dataset.ot);if(st)restoreSavedTab(st);return}
 const delFile=e.target.closest('[data-df-tid]');
 if(delFile){e.stopPropagation();deleteSavedFile(delFile.dataset.dfTid,+delFile.dataset.dfDi);return}
+const curBtn=e.target.closest('[data-cur-tid]');
+if(curBtn){e.stopPropagation();const st=loadLibData().tabs.find(t=>t.id===curBtn.dataset.curTid);if(st)restoreSavedDoc(st,st.docs[+curBtn.dataset.curDi],'current');return}
+const newBtn=e.target.closest('[data-new-tid]');
+if(newBtn){e.stopPropagation();const st=loadLibData().tabs.find(t=>t.id===newBtn.dataset.newTid);if(st)restoreSavedDoc(st,st.docs[+newBtn.dataset.newDi],'separate');return}
 const openDocBtn=e.target.closest('[data-od-tid]');
-if(openDocBtn){e.stopPropagation();const st=loadLibData().tabs.find(t=>t.id===openDocBtn.dataset.odTid);if(st)restoreSavedDoc(st,st.docs[+openDocBtn.dataset.odDi]);return}
+if(openDocBtn){
+e.stopPropagation();
+const tid=openDocBtn.dataset.odTid,di=+openDocBtn.dataset.odDi;
+libExp=(libExp&&libExp.tid===tid&&libExp.di===di)?null:{tid,di};
+renderLib(true);
+return;
+}
+if(e.target.closest('.lib-file-pick'))return;
 const row=e.target.closest('.lib-file');
-if(row){const st=loadLibData().tabs.find(t=>t.id===row.dataset.tid);if(st)restoreSavedDoc(st,st.docs[+row.dataset.di])}
+if(row){
+const tid=row.dataset.tid,di=+row.dataset.di;
+libExp=(libExp&&libExp.tid===tid&&libExp.di===di)?null:{tid,di};
+renderLib(true);
+}
 });
 $('#lib-list').addEventListener('keydown',e=>{
 if(e.key!=='Enter'&&e.key!==' ')return;
 const row=e.target.closest('.lib-file');
 if(!row||e.target.closest('button'))return;
 e.preventDefault();
-const st=loadLibData().tabs.find(t=>t.id===row.dataset.tid);
-if(st)restoreSavedDoc(st,st.docs[+row.dataset.di]);
+const tid=row.dataset.tid,di=+row.dataset.di;
+libExp=(libExp&&libExp.tid===tid&&libExp.di===di)?null:{tid,di};
+renderLib(true);
 });
 
 
@@ -2688,7 +2736,7 @@ const CMDS=[
 
 ['exportzip','Files & tabs','Export edited PDFs as ZIP','Ctrl+S',()=>openExport()],
 
-['library','Files & tabs','Saved tabs & PDFs','',()=>toggleLib()],
+['library','Files & tabs','Saved tabs & PDFs','V',()=>toggleLib()],
 
 ['szeq','Layout','Equal pane sizes','',()=>dockSize('eq')],
 
@@ -2794,13 +2842,15 @@ const pretty=k=>k?k.split('+').map(x=>PK[x]||x).join(' + '):'';
 
 function syncShortcutTitles(){
 
-const fw=$('#dkall-fw'),fp=$('#dkall-fp'),ex=$('#exb');
+const fw=$('#dkall-fw'),fp=$('#dkall-fp'),ex=$('#exb'),lb=$('#libb');
 
 if(fw)fw.title='Auto-fit width (all screens)'+(KB.fitwall?` (${pretty(KB.fitwall)})`:'');
 
 if(fp)fp.title='Fit screen / page (all screens)'+(KB.fitpall?` (${pretty(KB.fitpall)})`:'');
 
 if(ex)ex.title='Export edited PDFs as ZIP'+(KB.exportzip?` (${pretty(KB.exportzip)})`:'');
+
+if(lb)lb.title='Saved tabs & PDFs'+(KB.library?` (${pretty(KB.library)})`:'');
 
 }
 
