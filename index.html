@@ -1424,6 +1424,43 @@ clearTimeout(saveLibTimer);
 saveLibTimer=setTimeout(flushSaveSession,600);
 }
 
+async function ensureIdbFile(p){
+if(!p)return false;
+const ex=await idbGetFile(p.key);
+if(ex&&ex.data&&ex.data.byteLength>0)return true;
+let ab=null;
+try{
+if(p.pdf){
+const u8=await p.pdf.getData();
+if(u8&&u8.byteLength>0)ab=u8.buffer.slice(u8.byteOffset,u8.byteOffset+u8.byteLength);
+}else if(p.url){
+ab=await(await fetch(p.url)).arrayBuffer();
+}
+}catch(e){}
+if(!ab||!(ab.byteLength>0))return false;
+return idbPutFile({key:p.key,name:p.name,type:p.mime||guessMime(p.name),size:p.fsize||ab.byteLength,data:ab,updatedAt:Date.now()});
+}
+
+function removeSavedTabEntry(tabUid){
+if(!tabUid)return;
+clearTimeout(saveLibTimer);saveLibTimer=0;saveLibDirty=0;
+const data=loadLibData();
+const prevLast=data.lastActiveUid;
+const prevLen=data.tabs.length;
+data.tabs=data.tabs.filter(x=>x.id!==tabUid);
+const nonEmpty=TABS.filter(t=>t.P.length>0);
+if(!data.tabs.length){
+data.lastActiveUid=null;
+}else if(data.lastActiveUid===tabUid||!data.tabs.some(x=>x.id===data.lastActiveUid)){
+const liveActive=(T&&T.P.length>0&&data.tabs.some(x=>x.id===T.uid))?T.uid:(nonEmpty.find(t=>data.tabs.some(x=>x.id===t.uid))||{}).uid;
+data.lastActiveUid=liveActive||data.tabs[0].id;
+}
+if(data.tabs.length!==prevLen||data.lastActiveUid!==prevLast){
+writeLibData(data);
+}
+if(typeof libOpen==='function'&&libOpen()&&!libExp)renderLib();
+}
+
 function flushSaveSession(){
 clearTimeout(saveLibTimer);saveLibTimer=0;
 const nonEmpty=TABS.filter(t=>t.P.length>0);
@@ -1435,21 +1472,17 @@ nonEmpty.forEach(t=>{
 if(!t.uid)t.uid=genTabUid();
 const rec=serializeTab(t),idx=data.tabs.findIndex(x=>x.id===t.uid);
 if(idx>=0){
-if(t._preserveDocs&&Array.isArray(data.tabs[idx].docs)&&data.tabs[idx].docs.length>rec.docs.length){
-const liveMap=new Map(rec.docs.map(d=>[d.key,d]));
-rec.docs=data.tabs[idx].docs.map(d=>liveMap.get(d.key)||d);
-rec.grid=data.tabs[idx].grid;rec.gx=data.tabs[idx].gx;rec.gy=data.tabs[idx].gy;
-if(!t.custom){rec.name=data.tabs[idx].name;rec.custom=data.tabs[idx].custom||''}
-}
 data.tabs[idx]=rec;
 }else data.tabs.unshift(rec);
 });
 data.tabs.sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
 data.lastActiveUid=(T&&T.P.length>0)?T.uid:nonEmpty[0].uid;
 }else{
-if(!data.lastActiveUid||(data.tabs.length&&!data.tabs.some(x=>x.id===data.lastActiveUid))){
-data.lastActiveUid=data.tabs[0]?data.tabs[0].id:null;
+const nextLast=data.tabs.length?(data.tabs.some(x=>x.id===data.lastActiveUid)?data.lastActiveUid:data.tabs[0].id):null;
+if(data.lastActiveUid!==nextLast){
+data.lastActiveUid=nextLast;
 }else{
+if(typeof libOpen==='function'&&libOpen()&&!libExp)renderLib();
 return;
 }
 }
@@ -1566,7 +1599,7 @@ function drawerTabs(){if(!dOpen())return;$('#dtabs').innerHTML=TABS.map((t,i)=>`
 
 function renameAt(el,t){const i=document.createElement('input');i.className='ren';i.value=tabName(t);el.replaceWith(i);i.focus();i.select();let done=0;
 
-const fin=ok=>{if(done)return;done=1;if(ok){t.custom=i.value.trim().slice(0,40);scheduleSaveSession(t)}renderTabs()};
+const fin=ok=>{if(done)return;done=1;if(ok){t.custom=i.value.trim().slice(0,40);if(t.P.length){t._dirtyAt=Date.now();saveLibDirty=1;flushSaveSession()}else scheduleSaveSession(t)}renderTabs()};
 
 i.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')fin(1);if(e.key==='Escape')fin(0)};i.onblur=()=>fin(1);i.onclick=i.ondblclick=e=>e.stopPropagation()}
 
@@ -1638,7 +1671,7 @@ if(dkOn()){t.P.forEach((p,idx)=>{const sl=$(`#dkc .dcd[data-p="${idx}"] .k-w`);i
 
 sizes(t)}
 
-function toggleGrid(){if(!T)return;if(!T.grid&&T.P.length!==4){toast('The 2×2 grid needs exactly 4 documents in this tab');const g=$('#dgrid');if(g)g.checked=false;return}T.maxPane=null;T.grid=T.grid?0:1;layout();scheduleSaveSession(T)}
+function toggleGrid(){if(!T)return;if(!T.grid&&T.P.length!==4){toast('The 2×2 grid needs exactly 4 documents in this tab');const g=$('#dgrid');if(g)g.checked=false;return}T.maxPane=null;T.grid=T.grid?0:1;layout();T._dirtyAt=Date.now();saveLibDirty=1;flushSaveSession()}
 
 
 
@@ -2526,7 +2559,9 @@ G.appendChild(g.el);
 
 p.ro.observe(p.sc);
 
-t.P.splice(Math.min(item.idx,t.P.length),0,p);layout(t);goTab(t);setAct(p);syncGlobalFilterUI();scheduleSaveSession(t);
+t.P.splice(Math.min(item.idx,t.P.length),0,p);layout(t);goTab(t);setAct(p);syncGlobalFilterUI();
+t._dirtyAt=Date.now();saveLibDirty=1;flushSaveSession();
+ensureIdbFile(p).then(()=>{if(typeof libOpen==='function'&&libOpen())updateLibSize()});
 
 toast(`Restored "${p.name}"`)}
 
@@ -2540,7 +2575,7 @@ let val=0;if(P.length){const f0=P[0].filter;val=P.every(x=>x.filter===f0)?f0:-1}
 
 if(af)af.value=String(val);if(rf)rf.value=String(val)}
 
-function setFilter(p,i){p.filter=i;p.sc.style.setProperty('--f',FILT[i]);p.sc.classList.toggle('darkpg',i===1);$('.fl',p.el).selectedIndex=i;const d=$('#dfl');if(d&&p===A())d.selectedIndex=i;
+function setFilter(p,i){p.filter=i;if(p._restore)p._restore.filter=i;p.sc.style.setProperty('--f',FILT[i]);p.sc.classList.toggle('darkpg',i===1);$('.fl',p.el).selectedIndex=i;const d=$('#dfl');if(d&&p===A())d.selectedIndex=i;
 
 if(dkOn()&&T){const kf=$(`#dkc .dcd[data-p="${T.P.indexOf(p)}"] .k-f`);if(kf)kf.selectedIndex=i}syncGlobalFilterUI();if(p.ready)scheduleSaveSession(p.tab)}
 
@@ -2560,13 +2595,23 @@ if(p.raf){cancelAnimationFrame(p.raf);p.raf=0}
 
 p.pz=null;stopAnim(p);$('#bcur').style.display='none';p.io.disconnect();p.ro.disconnect();p.stop=1;p.pgs.forEach(g=>{g.tok++;RQ.delete(g);try{g.task&&g.task.cancel()}catch(e){}});
 
-const t=p.tab,idx=t.P.indexOf(p);if(!permanent&&t.P.length>=1){t._dirtyAt=Date.now();flushSaveSession();if(t.P.length>1)t._preserveDocs=true}p.el.remove();t.P=t.P.filter(x=>x!==p);if(t.maxPane===p||t.P.length<2)t.maxPane=null;if(act===p)act=null;syncGlobalFilterUI();
+const t=p.tab,idx=t.P.indexOf(p);p.el.remove();t.P=t.P.filter(x=>x!==p);if(t.maxPane===p||t.P.length<2)t.maxPane=null;if(act===p)act=null;syncGlobalFilterUI();
+
+if(!permanent){
+if(t.P.length>0){
+t._dirtyAt=Date.now();saveLibDirty=1;flushSaveSession();
+}else{
+removeSavedTabEntry(t.uid);
+if(TABS.some(x=>x.P.length>0)){saveLibDirty=1;flushSaveSession()}
+}
+gcLibraryFiles().then(()=>{if(typeof libOpen==='function'&&libOpen())updateLibSize()});
+}
 
 if(permanent){try{p.pdf&&p.pdf.destroy()}catch(e){}if(p.url)URL.revokeObjectURL(p.url)}
 
 else{CLOSED_DOCS.push({p,tab:t,idx:Math.max(0,idx)});if(CLOSED_DOCS.length>10){const old=CLOSED_DOCS.shift();try{old.p.pdf&&old.p.pdf.destroy()}catch(e){}if(old.p.url)URL.revokeObjectURL(old.p.url)}syncRestoreBtn();toast(`Closed "${p.name}"`,'Undo',restoreClosed)}}
 
-function mv(p,d){const P=p.tab.P,i=P.indexOf(p),j=i+d;if(j<0||j>=P.length)return;[P[i],P[j]]=[P[j],P[i]];p.tab._preserveDocs=false;layout(p.tab);scheduleSaveSession(p.tab)}
+function mv(p,d){const P=p.tab.P,i=P.indexOf(p),j=i+d;if(j<0||j>=P.length)return;[P[i],P[j]]=[P[j],P[i]];layout(p.tab);p.tab._dirtyAt=Date.now();saveLibDirty=1;flushSaveSession()}
 
 const ACT={zi:p=>zoom(p,p.scale*1.2),zo:p=>zoom(p,p.scale/1.2),z100:p=>zoom(p,1),fw:p=>{const k=p.page;zoom(p,fitScale(p,'w'),'w');goPage(p,k+1,0)},
 
@@ -2630,9 +2675,9 @@ dirty.add(t);
 
 }
 
-dirty.forEach(tab=>{tab._preserveDocs=false;layout(tab);scheduleSaveSession(tab)});
+dirty.forEach(tab=>{layout(tab);tab._dirtyAt=Date.now()});
 
-if(spill)toast('A tab holds 4 documents side by side — the rest opened in a new tab');goTab(t);syncGlobalFilterUI();ico()}
+if(spill)toast('A tab holds 4 documents side by side — the rest opened in a new tab');goTab(t);syncGlobalFilterUI();ico();if(dirty.size){saveLibDirty=1;flushSaveSession()}}
 
 let pickT=null;const pick=t=>{pickT=t||T;$('#fi').click()};
 
@@ -2658,7 +2703,7 @@ function fitAllScreens(mode){if(!T||!T.P.length)return toast('Open a PDF or imag
 
 T.P.forEach(p=>{p.zSyncing=1;const k=p.page;zoom(p,fitScale(p,mode),mode);goPage(p,k+1,0);p.zSyncing=0});
 
-dockAllSync();toast(mode==='w'?'Auto-fit width (all screens)':'Fit screen / page (all screens)')}
+scheduleSaveSession(T);dockAllSync();toast(mode==='w'?'Auto-fit width (all screens)':'Fit screen / page (all screens)')}
 
 
 
@@ -3017,7 +3062,7 @@ data.tabs.forEach(st=>{
 const tMatch=!q||(st.name||'').toLowerCase().includes(q);
 const docs=tMatch?st.docs:st.docs.filter(d=>(d.name||'').toLowerCase().includes(q));
 if(!docs.length)return;
-const isLive=TABS.some(t=>t.P.length===st.docs.length&&t.P.every((p,i)=>p.key===st.docs[i].key));
+const isLive=TABS.some(t=>t.uid===st.id&&t.P.length>0);
 const lay=(st.grid&&st.docs.length===4)?'2×2 grid':st.docs.length===1?'1 pane':`${st.docs.length} side-by-side`;
 const ago=formatTimeAgo(st.updatedAt);
 const exactDate=st.updatedAt?new Date(st.updatedAt).toLocaleString():'';
@@ -3089,31 +3134,35 @@ $('#libb').classList.remove('on');
 
 const toggleLib=()=>libOpen()?closeLib():openLib();
 
+let libRestoreBusy=0;
 async function restoreSavedTab(savedTab,opts={}){
-if(!savedTab||!Array.isArray(savedTab.docs)||!savedTab.docs.length)return;
-const existing=TABS.find(t=>t.P.length===savedTab.docs.length&&t.P.every((p,i)=>p.key===savedTab.docs[i].key));
+if(!savedTab||!Array.isArray(savedTab.docs)||!savedTab.docs.length||libRestoreBusy)return;
+const existing=TABS.find(t=>t.P.length>0&&(t.uid===savedTab.id||(t.P.length===savedTab.docs.length&&t.P.every((p,i)=>p.key===savedTab.docs[i].key))));
 if(existing){
 goTab(existing);
 if(!opts.silent){closeLib();toast(`Switched to "${tabName(existing)}"`)}
 return;
 }
+libRestoreBusy=1;
+try{
 const recs=await Promise.all(savedTab.docs.map(d=>idbGetFile(d.key)));
 const pairs=savedTab.docs.map((d,i)=>({doc:d,rec:recs[i]})).filter(x=>x.rec&&x.rec.data&&x.rec.data.byteLength>0);
 if(!pairs.length){
 if(!opts.silent)toast('Saved file data was not found in browser storage');
 return;
 }
-const reuseEmpty=TABS.length===1&&T&&T.P.length===0&&!T.custom;
-const t=reuseEmpty?T:newTab(false);
-const uidInUse=TABS.some(x=>x!==t&&x.uid===savedTab.id);
-t.uid=uidInUse?genTabUid():savedTab.id;
-t._preserveDocs=false;
+flushSaveSession();
+const t=T||newTab(false);
+TABS.forEach(x=>{if(x!==t&&x.uid===savedTab.id)x.uid=genTabUid()});
+[...t.P].forEach(p=>kill(p,true));
+t.uid=savedTab.id;
 t.custom=savedTab.custom||'';
 t.grid=savedTab.grid?1:0;
 t.gx=typeof savedTab.gx==='number'?savedTab.gx:.5;
 t.gy=typeof savedTab.gy==='number'?savedTab.gy:.5;
-t._dirtyAt=savedTab.updatedAt||Date.now();
 t.maxPane=null;
+t._act=null;
+t._dirtyAt=Date.now();
 for(const{doc,rec}of pairs.slice(0,4)){
 const fileObj=new File([rec.data],doc.name,{type:rec.type||doc.type||guessMime(doc.name)});
 const meta=Object.assign({},doc,{_fromIdb:true});
@@ -3121,19 +3170,27 @@ const p=await mk(fileObj,t,meta);
 if(p)t.P.push(p);
 }
 if(!t.P.length){
-if(!reuseEmpty){t.ws.remove();TABS=TABS.filter(x=>x!==t);renderTabs()}
+layout(t);welcome();renderTabs();syncGlobalFilterUI();docUI();
 return;
 }
 layout(t);
-goTab(t);
+if(T!==t)goTab(t);
 const ap=t.P[Math.min(Math.max(0,savedTab.activePane|0),t.P.length-1)];
 if(ap)setAct(ap);
+welcome();
+renderTabs();
 syncGlobalFilterUI();
+docUI();
 ico();
+saveLibDirty=1;
+flushSaveSession();
 if(!opts.silent){
 closeLib();
 const missing=savedTab.docs.length-pairs.length;
 toast(missing?`Restored "${tabName(t)}" (${missing} missing file${missing===1?'':'s'} skipped)`:`Restored tab "${tabName(t)}"`);
+}
+}finally{
+libRestoreBusy=0;
 }
 }
 
@@ -3156,7 +3213,6 @@ const rec=await idbGetFile(docMeta.key);
 if(!rec||!rec.data||!(rec.data.byteLength>0))return toast('Saved file data was not found in browser storage');
 const targetTab=mode==='separate'?newTab(false):(T||newTab(false));
 targetTab.maxPane=null;
-targetTab._preserveDocs=false;
 const fileObj=new File([rec.data],docMeta.name,{type:rec.type||docMeta.type||guessMime(docMeta.name)});
 const meta=Object.assign({},docMeta,{w:targetTab.P.length===0?(docMeta.w||1):1,_fromIdb:true});
 const p=await mk(fileObj,targetTab,meta);
@@ -3171,7 +3227,7 @@ setAct(p);
 syncGlobalFilterUI();
 ico();
 closeLib();
-scheduleSaveSession(targetTab);
+targetTab._dirtyAt=Date.now();saveLibDirty=1;flushSaveSession();
 toast(mode==='separate'?`Opened "${docMeta.name}" in a new tab`:`Opened "${docMeta.name}"`);
 }
 
@@ -3256,6 +3312,13 @@ if(row){
 const tid=row.dataset.tid,di=+row.dataset.di;
 libExp=(libExp&&libExp.tid===tid&&libExp.di===di)?null:{tid,di};
 renderLib(true);
+return;
+}
+const chInfo=e.target.closest('.lib-ch-info');
+if(chInfo){
+const card=chInfo.closest('.lib-card');
+const st=card&&loadLibData().tabs.find(t=>t.id===card.dataset.tid);
+if(st)restoreSavedTab(st);
 }
 });
 $('#lib-list').addEventListener('keydown',e=>{
@@ -3308,7 +3371,7 @@ const CMDS=[
 
 ['prevtab','Files & tabs','Previous tab','[',()=>cycleTab(-1)],
 
-['renametab','Files & tabs','Rename this tab','',()=>{const n=prompt('Tab name',tabName(T));if(n!=null){T.custom=n.trim().slice(0,40);renderTabs();scheduleSaveSession(T)}}],
+['renametab','Files & tabs','Rename this tab','',()=>{const n=prompt('Tab name',tabName(T));if(n!=null){T.custom=n.trim().slice(0,40);renderTabs();if(T.P.length){T._dirtyAt=Date.now();saveLibDirty=1;flushSaveSession()}else scheduleSaveSession(T)}}],
 
 ['closetab','Files & tabs','Close this tab','Shift+X',()=>closeTab(T)],
 
@@ -3520,7 +3583,7 @@ syncGlobalFilterUI()}
 
 $$('[data-s]').forEach(el=>{const k=el.dataset.s,h=()=>{const d=DEF[k];let v=el.type==='checkbox'?(el.checked?1:0):typeof d==='number'?+el.value:el.value;if(el.type==='number'&&!(v>0))v=d;S[k]=v;saveS();apply(k);if((k==='focus'||k==='brk')&&!TM.r)tmReset()};el.addEventListener(el.type==='range'?'input':'change',h)});
 
-function setAllDocsFilter(idx){if(idx<0)return;if(!all().length){syncGlobalFilterUI();return toast('Open a PDF or image first')}all().forEach(p=>setFilter(p,idx));syncGlobalFilterUI();toast(`Filter set to ${FN[idx]} for all open documents`)}
+function setAllDocsFilter(idx){if(idx<0)return;if(!all().length){syncGlobalFilterUI();return toast('Open a PDF or image first')}all().forEach(p=>setFilter(p,idx));TABS.forEach(t=>{if(t.P.length)scheduleSaveSession(t)});syncGlobalFilterUI();toast(`Filter set to ${FN[idx]} for all open documents`)}
 
 $('#dkallf').onchange=e=>setAllDocsFilter(+e.target.value);
 
@@ -3830,9 +3893,9 @@ $('#dkall-sc').oninput=e=>{if(!T||!T.P.length)return;const r=+e.target.value/100
 
 T.P.forEach(p=>{stopAnim(p);const sc=p.sc,maxY=Math.max(0,sc.scrollHeight-sc.clientHeight);sc.scrollTop=r*maxY;dockVals(p)})};
 
-$('#dkall-zo').onclick=()=>allScreensDo(p=>{p.zSyncing=1;zoom(p,p.scale/1.2);p.zSyncing=0});
+$('#dkall-zo').onclick=()=>{allScreensDo(p=>{p.zSyncing=1;zoom(p,p.scale/1.2);p.zSyncing=0});if(T&&T.P.length)scheduleSaveSession(T)};
 
-$('#dkall-zi').onclick=()=>allScreensDo(p=>{p.zSyncing=1;zoom(p,p.scale*1.2);p.zSyncing=0});
+$('#dkall-zi').onclick=()=>{allScreensDo(p=>{p.zSyncing=1;zoom(p,p.scale*1.2);p.zSyncing=0});if(T&&T.P.length)scheduleSaveSession(T)};
 
 $('#dkall-fw').onclick=()=>fitAllScreens('w');
 
@@ -3846,7 +3909,7 @@ cancelAnimationFrame(targetTab._allZr);targetTab._allZr=requestAnimationFrame(()
 
 if(!targetTab||!targetTab.P.length)return;
 
-targetTab.P.forEach(p=>{p.zSyncing=1;zoom(p,v);p.zSyncing=0})})};
+targetTab.P.forEach(p=>{p.zSyncing=1;zoom(p,v);p.zSyncing=0});scheduleSaveSession(targetTab)})};
 
 
 
