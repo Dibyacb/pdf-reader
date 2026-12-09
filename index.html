@@ -440,8 +440,11 @@ body.light .lib-badge.cur{border-color:#d99b00;background:#fff4c2;color:#7a5200}
 .lib-factions{display:flex;align-items:center;gap:4px;flex:none}
 .lib-open-doc{padding:4px 8px;font-size:11.5px;background:var(--pn2);border:1px solid var(--bd)}
 .lib-open-doc:hover{border-color:var(--ac)}
-.lib-ft{padding:10px 14px;border-top:1px solid var(--bd);display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--pn)}
-.lib-ft-act{display:flex;align-items:center;gap:6px}
+.lib-ft{padding:10px 14px;border-top:1px solid var(--bd);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;background:var(--pn)}
+.lib-ft-act{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.lib-undo{font-size:12px;background:var(--pn2);color:var(--fg);border:1px solid var(--bd)}
+.lib-undo:hover{border-color:var(--ac);color:var(--ac)}
+.lib-undo[hidden]{display:none}
 .lib-save{background:var(--ac);color:#0b1020;font-weight:600;font-size:12px}
 .lib-save:hover{filter:brightness(1.07);background:var(--ac)}
 .lib-clr{font-size:12px;color:#e5484d;background:var(--pn2);border:1px solid var(--bd)}
@@ -652,7 +655,7 @@ body:not(.has) #fabs button:focus-visible {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
   gap: 8px 12px;
   padding: 11px 16px;
   background: var(--wl-surface-2);
@@ -935,11 +938,48 @@ body.drag #wl .wl-pulse {
   border: 1.5px solid var(--wl-bd);
 }
 
+#wl a.cr-handle {
+  text-decoration: none;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  transition: transform 140ms ease, background-color 140ms ease, color 140ms ease, box-shadow 140ms ease;
+}
+
+#wl a.cr-handle:hover,
+#wl a.cr-handle:focus-visible {
+  background: var(--wl-accent-ink);
+  color: var(--wl-accent);
+  transform: translateY(-1px);
+  box-shadow: 0 2px 0 var(--wl-bd);
+}
+
+#wl a.cr-handle:focus-visible {
+  outline: 2px solid var(--wl-ink);
+  outline-offset: 2px;
+}
+
+body.has #fabs .fab-lbl,
+body.has #fabs .fab-kbd {
+  display: none;
+}
+
+body:not(.has) #exb {
+  display: none;
+}
+
+body:not(.has) #fabs {
+  align-items: flex-start;
+}
+
 body:not(.has) #fabs button {
-  width: 44px;
-  height: 44px;
-  min-width: 44px;
-  min-height: 44px;
+  width: auto;
+  height: 40px;
+  min-width: 0;
+  min-height: 40px;
+  padding: 0 12px;
+  gap: 7px;
+  justify-content: flex-start;
   border-radius: 14px;
   background: var(--wl-surface);
   color: var(--wl-ink);
@@ -947,6 +987,35 @@ body:not(.has) #fabs button {
   box-shadow: 0 3px 0 var(--wl-sh);
   opacity: 1;
   transition: transform 160ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 160ms cubic-bezier(0.34, 1.56, 0.64, 1), background-color 140ms ease, color 140ms ease, opacity 200ms ease;
+}
+
+body:not(.has) #fabs .fab-lbl {
+  font-family: "DM Sans", system-ui, sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+body:not(.has) #fabs .fab-kbd {
+  margin-left: auto;
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.2;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: var(--wl-kbd-bg);
+  color: var(--wl-ink);
+  border: 1.5px solid var(--wl-bd);
+  border-bottom-width: 2.5px;
+}
+
+body:not(.has) #fabs button:hover .fab-kbd,
+body:not(.has) #fabs button:focus-visible .fab-kbd,
+body:not(.has) #fabs button.on .fab-kbd {
+  background: var(--wl-surface);
+  color: var(--wl-ink);
 }
 
 body:not(.has) #fabs button:hover,
@@ -1033,6 +1102,7 @@ body.dopen:not(.has) #fabs button {
   #wl #op:active,
   #wl .creator:hover,
   #wl .creator:active,
+  #wl a.cr-handle:hover,
   #wl .dz kbd:hover,
   body:not(.has) #fabs button:hover,
   body:not(.has) #fabs button:active,
@@ -1047,13 +1117,13 @@ body.dopen:not(.has) #fabs button {
 
 <header id="tabs"><div id="tl"></div><button id="tadd" title="New tab (N)">+</button></header>
 
-<main id="stage"><div id="wl"><a class="more-proj" href="https://project-showcase-4kt.pages.dev" target="_blank" rel="noopener noreferrer"><svg class="mp-ico" viewBox="0 0 20 20" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="2.5" width="6" height="6" rx="1.5"/><rect x="11.5" y="2.5" width="6" height="6" rx="1.5"/><rect x="2.5" y="11.5" width="6" height="6" rx="1.5"/><rect x="11.5" y="11.5" width="6" height="6" rx="1.5"/></svg><span>View more projects</span><span class="mp-arr" aria-hidden="true">↗</span></a><div class="dz"><div class="wl-win"><div class="wl-bar"><div class="wl-bar-l"><span class="wl-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="wl-serial">#01</span><span class="wl-status"><span class="wl-pulse" aria-hidden="true"></span>Ready</span></div><div class="wl-chips" aria-label="Supported formats"><span class="wl-chip c-pdf">PDF</span><span class="wl-chip c-png">PNG</span><span class="wl-chip c-jpg">JPG</span><span class="wl-chip c-webp">WEBP</span></div></div><div class="wl-body"><h1>Open your study files</h1><p>Drop PDFs or images here — up to 4 sit side by side in a tab; extra files open in a new tab.<br>Open the <b>menu at bottom-left</b> (<kbd>H</kbd>), per-document controls (<kbd>C</kbd>), fullscreen (<kbd>M</kbd>), or search (<kbd>Ctrl</kbd>+<kbd>K</kbd>).</p><div class="wl-cta"><button id="op"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 13.5v2A1.5 1.5 0 0 0 4.5 17h11a1.5 1.5 0 0 0 1.5-1.5v-2"/><path d="M10 3v9.5"/><path d="m6.5 6.5 3.5-3.5 3.5 3.5"/></svg><span>Choose files</span></button><span class="wl-local">Local &amp; Private</span></div></div></div></div><div class="creator"><span class="cr-dot" aria-hidden="true"></span><span>by</span> <b>Priyanto</b> <span class="cr-handle">@priyant_o</span></div></div></main>
+<main id="stage"><div id="wl"><a class="more-proj" href="https://project-showcase-4kt.pages.dev" target="_blank" rel="noopener noreferrer"><svg class="mp-ico" viewBox="0 0 20 20" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="2.5" width="6" height="6" rx="1.5"/><rect x="11.5" y="2.5" width="6" height="6" rx="1.5"/><rect x="2.5" y="11.5" width="6" height="6" rx="1.5"/><rect x="11.5" y="11.5" width="6" height="6" rx="1.5"/></svg><span>View more projects</span><span class="mp-arr" aria-hidden="true">↗</span></a><div class="dz"><div class="wl-win"><div class="wl-bar"><div class="wl-chips" aria-label="Supported formats"><span class="wl-chip c-pdf">PDF</span><span class="wl-chip c-png">PNG</span><span class="wl-chip c-jpg">JPG</span><span class="wl-chip c-webp">WEBP</span></div></div><div class="wl-body"><h1>Open your study files</h1><p>Drag &amp; drop PDFs or images here, or choose files</p><div class="wl-cta"><button id="op"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 13.5v2A1.5 1.5 0 0 0 4.5 17h11a1.5 1.5 0 0 0 1.5-1.5v-2"/><path d="M10 3v9.5"/><path d="m6.5 6.5 3.5-3.5 3.5 3.5"/></svg><span>Choose files</span></button></div></div></div></div><div class="creator"><span class="cr-dot" aria-hidden="true"></span><span>by</span> <b>Priyanto</b> <a class="cr-handle" href="https://www.instagram.com/priyant_o/?utm_source=ig_web_button_share_sheet" target="_blank" rel="noopener noreferrer">@priyant_o</a></div></div></main>
 
 <div id="bcur"></div>
 
 
 
-<div id="fabs"><button id="libb" title="Saved tabs &amp; PDFs (V)" aria-label="Saved tabs and PDFs"><i data-lucide="library">📚</i></button><button id="exb" title="Export edited PDFs as ZIP (Ctrl+S)" aria-label="Export edited PDFs as ZIP"><i data-lucide="download">⬇</i></button><button id="fsb" title="Fullscreen (M)" aria-label="Toggle fullscreen"><i data-lucide="maximize-2">⛶</i></button><button id="dkb" title="Page controls (C)" aria-label="Page controls"><i data-lucide="panel-top">▤</i></button><button id="fab" title="Menu &amp; settings (H)" aria-label="Menu and settings"><i data-lucide="menu">☰</i></button></div>
+<div id="fabs"><button id="libb" title="Saved tabs &amp; PDFs (V)" aria-label="Saved tabs and PDFs"><i data-lucide="library">📚</i><span class="fab-lbl">Saved</span><kbd class="fab-kbd">V</kbd></button><button id="exb" title="Export edited PDFs as ZIP (Ctrl+S)" aria-label="Export edited PDFs as ZIP"><i data-lucide="download">⬇</i></button><button id="fsb" title="Fullscreen (M)" aria-label="Toggle fullscreen"><i data-lucide="maximize-2">⛶</i><span class="fab-lbl">Fullscreen</span><kbd class="fab-kbd">M</kbd></button><button id="dkb" title="Page controls (C)" aria-label="Page controls"><i data-lucide="panel-top">▤</i><span class="fab-lbl">Controls</span><kbd class="fab-kbd">C</kbd></button><button id="fab" title="Menu &amp; settings (H)" aria-label="Menu and settings"><i data-lucide="menu">☰</i><span class="fab-lbl">Menu</span><kbd class="fab-kbd">H</kbd></button></div>
 
 <div id="tp" title="Timer — click to open"></div>
 
@@ -1239,7 +1309,7 @@ body.dopen:not(.has) #fabs button {
 <div class="lib-search-wrap"><i data-lucide="search">🔍</i><input id="lib-q" type="search" placeholder="Search saved tabs or PDFs…" autocomplete="off"></div>
 </div>
 <div class="lib-body" id="lib-list"></div>
-<div class="lib-ft"><span class="mu" id="lib-size">0 KB stored</span><div class="lib-ft-act"><button type="button" id="lib-save" class="lib-save" title="Save open tabs and PDFs to storage">Save</button><button type="button" id="lib-clear" class="lib-clr">Clear all saved</button></div></div>
+<div class="lib-ft"><span class="mu" id="lib-size">0 KB stored</span><div class="lib-ft-act"><button type="button" id="lib-undo" class="lib-undo" hidden title="Restore last deleted tab or file">↶ Undo</button><button type="button" id="lib-save" class="lib-save" title="Save open tabs and PDFs to storage">Save</button><button type="button" id="lib-clear" class="lib-clr">Clear all saved</button></div></div>
 </aside>
 
 <div id="ts"></div>
@@ -3054,7 +3124,7 @@ $('#ex-go').onclick=runExportZip;
 /* ================= Saved Tabs & PDFs UI & Restore ================= */
 
 const libOpen=()=>$('#libpanel').classList.contains('on');
-let libExp=null;
+let libExp=null,lastDeletedLib=null,libDelBusy=0;
 function formatBytes(b){if(!b||b<=0)return'0 KB';if(b<1024)return b+' B';if(b<1048576)return(b/1024).toFixed(1)+' KB';if(b<1073741824)return(b/1048576).toFixed(1)+' MB';return(b/1073741824).toFixed(2)+' GB'}
 function formatTimeAgo(ts){if(!ts)return'';const s=Math.max(0,Math.floor((Date.now()-ts)/1000));if(s<60)return'Just now';const m=Math.floor(s/60);if(m<60)return m+'m ago';const h=Math.floor(m/60);if(h<24)return h+'h ago';const d=Math.floor(h/24);if(d<7)return d+'d ago';return new Date(ts).toLocaleDateString(undefined,{month:'short',day:'numeric'})}
 
@@ -3070,6 +3140,7 @@ const prevScroll=list.scrollTop;
 const data=loadLibData();
 const hasOpenDocs=TABS.some(t=>t.P.length>0);
 const saveBtn=$('#lib-save');if(saveBtn)saveBtn.disabled=!hasOpenDocs;
+const undoBtn=$('#lib-undo');if(undoBtn)undoBtn.hidden=!lastDeletedLib;
 const q=(($('#lib-q')&&$('#lib-q').value)||'').trim().toLowerCase();
 const cards=[];
 data.tabs.forEach(st=>{
@@ -3097,7 +3168,7 @@ return `<div class="lib-file${isExp?' exp':''}" data-tid="${esc(st.id)}" data-di
 </div>
 <div class="lib-factions">
 <button type="button" class="lib-open-doc" data-od-tid="${esc(st.id)}" data-od-di="${di}" aria-expanded="${isExp?'true':'false'}" title="Open this file">Open</button>
-${isLive?'':`<button type="button" class="lib-del" data-df-tid="${esc(st.id)}" data-df-di="${di}" title="Delete saved file"><i data-lucide="trash-2">🗑</i></button>`}
+${isCurrent?'':`<button type="button" class="lib-del" data-df-tid="${esc(st.id)}" data-df-di="${di}" title="Delete saved file"><i data-lucide="trash-2">🗑</i></button>`}
 </div>
 </div>
 ${isExp?`<div class="lib-file-pick"><button type="button" class="lib-pick-cur" data-cur-tid="${esc(st.id)}" data-cur-di="${di}">In this tab</button><button type="button" class="lib-pick-new" data-new-tid="${esc(st.id)}" data-new-di="${di}">Separate tab</button></div>`:''}
@@ -3116,7 +3187,7 @@ ${isCurrent?'<span class="lib-badge cur">Current tab</span>':(isLive?'<span clas
 </div>
 <div class="lib-ch-act">
 <button type="button" class="lib-open-tab" data-ot="${esc(st.id)}" title="Open full tab">Open Full Tab</button>
-${isLive?'':`<button type="button" class="lib-del" data-dt="${esc(st.id)}" title="Delete saved tab"><i data-lucide="trash-2">🗑</i></button>`}
+${isCurrent?'':`<button type="button" class="lib-del" data-dt="${esc(st.id)}" title="Delete saved tab"><i data-lucide="trash-2">🗑</i></button>`}
 </div>
 </div>
 <div class="lib-files">${docRows}</div>
@@ -3246,33 +3317,143 @@ targetTab._dirtyAt=Date.now();saveLibDirty=1;flushSaveSession();
 toast(mode==='separate'?`Opened "${docMeta.name}" in a new tab`:`Opened "${docMeta.name}"`);
 }
 
+async function snapshotLibFiles(keys,bgTab){
+if(bgTab&&bgTab.P.length){
+const kset=new Set(keys);
+await Promise.all(bgTab.P.filter(p=>kset.has(p.key)).map(p=>ensureIdbFile(p)));
+}
+const seen=new Set(),files=[];
+for(const k of keys){
+if(!k||seen.has(k))continue;
+seen.add(k);
+const rec=await idbGetFile(k);
+if(rec&&rec.data&&rec.data.byteLength>0){
+files.push({key:rec.key,name:rec.name,type:rec.type,size:rec.size||rec.data.byteLength,data:rec.data.slice(0),updatedAt:rec.updatedAt||Date.now()});
+}
+}
+return files;
+}
+
 async function deleteSavedTab(tabId){
-if(TABS.some(t=>t.uid===tabId&&t.P.length>0)){toast('Remove PDFs from Page Controls while this tab is open');return}
+if(T&&T.P.length>0&&T.uid===tabId){toast('Remove PDFs from Page Controls while this tab is active');return}
+if(libDelBusy)return;
+libDelBusy=1;
+try{
 libExp=null;
+clearTimeout(saveLibTimer);saveLibTimer=0;saveLibDirty=0;
 const data=loadLibData();
-data.tabs=data.tabs.filter(t=>t.id!==tabId);
+const tabIdx=data.tabs.findIndex(t=>t.id===tabId);
+if(tabIdx<0)return;
+const deletedTab=JSON.parse(JSON.stringify(data.tabs[tabIdx]));
+const prevLastActiveUid=data.lastActiveUid;
+const bgTab=TABS.find(t=>t!==T&&t.uid===tabId);
+const files=await snapshotLibFiles(deletedTab.docs.map(d=>d.key),bgTab);
+lastDeletedLib={kind:'tab',tab:deletedTab,tabIdx,prevLastActiveUid,files};
+if(bgTab){
+bgTab.maxPane=null;
+[...bgTab.P].forEach(p=>kill(p,true));
+bgTab.ws.remove();
+TABS=TABS.filter(x=>x!==bgTab);
+renderTabs();
+syncGlobalFilterUI();
+}
+data.tabs.splice(tabIdx,1);
 if(data.lastActiveUid===tabId)data.lastActiveUid=data.tabs[0]?data.tabs[0].id:null;
 writeLibData(data);
 await gcLibraryFiles();
 renderLib();
-toast('Removed saved tab');
+toast(`Removed tab "${deletedTab.name||'Saved tab'}"`,'Undo',undoLibDelete);
+}finally{
+libDelBusy=0;
+}
 }
 
 async function deleteSavedFile(tabId,docIdx){
-if(TABS.some(t=>t.uid===tabId&&t.P.length>0)){toast('Remove PDFs from Page Controls while this tab is open');return}
+if(T&&T.P.length>0&&T.uid===tabId){toast('Remove PDFs from Page Controls while this tab is active');return}
+if(libDelBusy)return;
+libDelBusy=1;
+try{
 libExp=null;
+clearTimeout(saveLibTimer);saveLibTimer=0;saveLibDirty=0;
 const data=loadLibData();
-const st=data.tabs.find(t=>t.id===tabId);
-if(!st)return;
+const tabIdx=data.tabs.findIndex(t=>t.id===tabId);
+if(tabIdx<0)return;
+const st=data.tabs[tabIdx];
+if(docIdx<0||docIdx>=st.docs.length)return;
+const tabSnapshot=JSON.parse(JSON.stringify(st));
+const deletedDoc=JSON.parse(JSON.stringify(st.docs[docIdx]));
+const prevLastActiveUid=data.lastActiveUid;
+const bgTab=TABS.find(t=>t!==T&&t.uid===tabId);
+const files=await snapshotLibFiles([deletedDoc.key],bgTab);
+lastDeletedLib={kind:'file',tabId,tabIdx,tab:tabSnapshot,doc:deletedDoc,docIdx,prevLastActiveUid,files};
+if(bgTab){
+const matchP=(bgTab.P[docIdx]&&bgTab.P[docIdx].key===deletedDoc.key)?bgTab.P[docIdx]:bgTab.P.find(p=>p.key===deletedDoc.key);
+if(matchP){
+kill(matchP,true);
+if(bgTab.P.length>0){
+layout(bgTab);
+}else{
+bgTab.maxPane=null;
+bgTab.ws.remove();
+TABS=TABS.filter(x=>x!==bgTab);
+renderTabs();
+syncGlobalFilterUI();
+}
+}
+}
 st.docs.splice(docIdx,1);
 if(!st.docs.length){
-data.tabs=data.tabs.filter(t=>t.id!==tabId);
+data.tabs.splice(tabIdx,1);
 if(data.lastActiveUid===tabId)data.lastActiveUid=data.tabs[0]?data.tabs[0].id:null;
 }
 writeLibData(data);
 await gcLibraryFiles();
 renderLib();
-toast('Removed saved file');
+toast(`Removed "${deletedDoc.name}"`,'Undo',undoLibDelete);
+}finally{
+libDelBusy=0;
+}
+}
+
+async function undoLibDelete(){
+if(!lastDeletedLib||libDelBusy)return;
+libDelBusy=1;
+try{
+const snap=lastDeletedLib;
+lastDeletedLib=null;
+for(const f of (snap.files||[])){
+if(f&&f.data&&f.data.byteLength>0){
+await idbPutFile({key:f.key,name:f.name,type:f.type,size:f.size,data:f.data.slice(0),updatedAt:f.updatedAt||Date.now()});
+}
+}
+const data=loadLibData();
+if(snap.kind==='tab'){
+if(!data.tabs.some(t=>t.id===snap.tab.id)){
+const pos=Math.min(Math.max(0,snap.tabIdx),data.tabs.length);
+data.tabs.splice(pos,0,JSON.parse(JSON.stringify(snap.tab)));
+}
+if(snap.prevLastActiveUid===snap.tab.id||!data.lastActiveUid)data.lastActiveUid=snap.tab.id;
+}else if(snap.kind==='file'){
+let st=data.tabs.find(t=>t.id===snap.tabId);
+if(st){
+const pos=Math.min(Math.max(0,snap.docIdx),st.docs.length);
+st.docs.splice(pos,0,JSON.parse(JSON.stringify(snap.doc)));
+}else{
+const restoredTab=JSON.parse(JSON.stringify(snap.tab));
+restoredTab.docs=[JSON.parse(JSON.stringify(snap.doc))];
+const tpos=Math.min(Math.max(0,snap.tabIdx),data.tabs.length);
+data.tabs.splice(tpos,0,restoredTab);
+}
+if(snap.prevLastActiveUid===snap.tabId||!data.lastActiveUid)data.lastActiveUid=snap.tabId;
+}
+writeLibData(data);
+libExp=null;
+renderLib();
+const label=snap.kind==='tab'?(snap.tab.name||'Saved tab'):(snap.doc.name||'file');
+toast(`Restored "${label}"`);
+}finally{
+libDelBusy=0;
+}
 }
 
 async function saveCurrentToLib(){
@@ -3298,7 +3479,7 @@ const data=loadLibData();
 const bytes=await idbStorageBytes();
 if(!data.tabs.length&&!bytes)return toast('No saved tabs or files to clear');
 if(!confirm('Clear all saved tabs and PDFs from browser storage?'))return;
-libExp=null;
+libExp=null;lastDeletedLib=null;
 clearTimeout(saveLibTimer);saveLibTimer=0;saveLibDirty=0;
 writeLibData({v:1,lastActiveUid:null,tabs:[]});
 await idbClearFiles();
@@ -3321,6 +3502,7 @@ $('#libb').onclick=toggleLib;
 $('#lib-x').onclick=closeLib;
 $('#libscrim').onclick=closeLib;
 $('#lib-q').oninput=()=>{libExp=null;renderLib()};
+$('#lib-undo').onclick=undoLibDelete;
 $('#lib-save').onclick=saveCurrentToLib;
 $('#lib-clear').onclick=clearAllSaved;
 $('#lib-list').addEventListener('click',e=>{
@@ -3501,7 +3683,7 @@ const pretty=k=>k?k.split('+').map(x=>PK[x]||x).join(' + '):'';
 
 function syncShortcutTitles(){
 
-const fw=$('#dkall-fw'),fp=$('#dkall-fp'),ex=$('#exb'),lb=$('#libb');
+const fw=$('#dkall-fw'),fp=$('#dkall-fp'),ex=$('#exb'),lb=$('#libb'),dk=$('#dkb'),fb=$('#fab');
 
 if(fw)fw.title='Auto-fit width (all screens)'+(KB.fitwall?` (${pretty(KB.fitwall)})`:'');
 
@@ -3510,6 +3692,14 @@ if(fp)fp.title='Fit screen / page (all screens)'+(KB.fitpall?` (${pretty(KB.fitp
 if(ex)ex.title='Export edited PDFs as ZIP'+(KB.exportzip?` (${pretty(KB.exportzip)})`:'');
 
 if(lb)lb.title='Saved tabs & PDFs'+(KB.library?` (${pretty(KB.library)})`:'');
+
+if(dk)dk.title='Page controls'+(KB.dock?` (${pretty(KB.dock)})`:'');
+
+if(fb)fb.title='Menu & settings'+(KB.menu?` (${pretty(KB.menu)})`:'');
+
+const setFabKey=(sel,k)=>{const kb=$(sel+' .fab-kbd');if(!kb)return;const s=k?pretty(k):'';kb.textContent=s;kb.style.display=s?'':'none'};
+
+setFabKey('#libb',KB.library);setFabKey('#fsb',KB.fullscreen);setFabKey('#dkb',KB.dock);setFabKey('#fab',KB.menu);
 
 }
 
@@ -3639,7 +3829,17 @@ const key=KB.fullscreen?` (${pretty(KB.fullscreen)})`:'';
 
 b.title=(on?'Exit fullscreen':'Fullscreen')+key;b.setAttribute('aria-label',on?'Exit fullscreen':'Toggle fullscreen');
 
-b.innerHTML=`<i data-lucide="${on?'minimize-2':'maximize-2'}">${on?'🗗':'⛶'}</i>`;ico()}
+const ic=b.querySelector('i[data-lucide],svg');
+
+if(ic){const n=document.createElement('i');n.setAttribute('data-lucide',on?'minimize-2':'maximize-2');n.textContent=on?'🗗':'⛶';ic.replaceWith(n)}
+
+else b.insertAdjacentHTML('afterbegin',`<i data-lucide="${on?'minimize-2':'maximize-2'}">${on?'🗗':'⛶'}</i>`);
+
+const lbl=$('.fab-lbl',b);if(lbl)lbl.textContent=on?'Exit':'Fullscreen';
+
+const kbd=$('.fab-kbd',b);if(kbd){const ks=KB.fullscreen?pretty(KB.fullscreen):'';kbd.textContent=ks;kbd.style.display=ks?'':'none'}
+
+ico()}
 
 async function toggleFullscreen(){try{
 
