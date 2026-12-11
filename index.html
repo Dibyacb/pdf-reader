@@ -301,7 +301,7 @@ input.sw:checked{background:var(--ac)}input.sw:checked::after{transform:translat
 
 #ts button{background:var(--ac);color:#0b1020;padding:3px 9px;font-size:12px;font-weight:600}
 
-#sel-pop{position:fixed;z-index:85;display:none;align-items:center;gap:5px;padding:5px 7px;background:var(--pn);border:1px solid var(--bd);border-radius:10px;box-shadow:0 8px 24px #0008}
+#sel-pop{position:fixed;z-index:85;display:none;align-items:center;gap:5px;padding:5px 7px;background:var(--pn);border:1px solid var(--bd);border-radius:10px;box-shadow:0 8px 24px #0008;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
 
 #sel-pop.on{display:flex}
 
@@ -389,9 +389,11 @@ body.tg .pane,body.tg .vw,body.tg .sc,body.tg .pgs,body.tg .pg,body.tg .pc,body.
 
 body.tg.tsel .pane,body.tg.tsel .vw,body.tg.tsel .sc,body.tg.tsel .pgs,body.tg.tsel .pg,body.tg.tsel .tl,body.tg.tsel .tl span{touch-action:pan-x pan-y}
 
-body.tg:not(.tsel) .tl span{user-select:none;-webkit-user-select:none}
+body.tg:not(.tsel):not(.msel) .tl span{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 
-body.tg.tlong .tl,body.tg.tlong .tl span{user-select:text;-webkit-user-select:text;touch-action:auto}
+body.tg.msel .tl,body.tg.msel .tl span{user-select:text;-webkit-user-select:text}
+
+body.tg.tlong .tl,body.tg.tlong .tl span{user-select:text;-webkit-user-select:text;touch-action:auto;-webkit-touch-callout:none}
 
 .sc.pan:not([data-tool]){cursor:grab}
 
@@ -1637,7 +1639,7 @@ const fw=(r,x,y)=>r==90?[1-y,x]:r==180?[1-x,1-y]:r==270?[y,1-x]:[x,y],iv=(r,x,y)
 
 const GS=new WeakMap();
 
-const getGS=p=>{let s=GS.get(p);if(!s){s={touches:new Map(),mode:'idle',sx:0,sy:0,sl:0,st:0,moved:false,t0:0,dt:false,vel:[],d0:0,s0:1,mx:0,my:0,pinch:false,ns:1,q:null,raf:0,tfT0:0,tfX0:0,tfY0:0,tfMoved:false,tfTap:null,lpTimer:0};GS.set(p,s)}return s};
+const getGS=p=>{let s=GS.get(p);if(!s){s={touches:new Map(),mode:'idle',sx:0,sy:0,sl:0,st:0,moved:false,t0:0,dt:false,vel:[],d0:0,s0:1,mx:0,my:0,pinch:false,ns:1,q:null,raf:0,tfT0:0,tfX0:0,tfY0:0,tfMoved:false,tfTap:null,lpTimer:0,dtAnchor:null,dtPage:-1,dtNoText:false,dtScrollRaf:0,dtX:0,dtY:0};GS.set(p,s)}return s};
 
 let commitPinchFn=null;
 
@@ -2362,9 +2364,57 @@ async function getText(p,i){if(p.txt[i])return p.txt[i];if(!p.pdf||!p.pgs[i])ret
 
 return p.txt[i]=tc.items.filter(t=>t.str&&t.str.trim()).map(t=>{const m=pdfjsLib.Util.transform(v.transform,t.transform),h=Math.hypot(m[2],m[3])||t.height;return{t:t.str,x0:m[4]/v.width,x1:(m[4]+t.width)/v.width,y0:(m[5]-h)/v.height,y1:m[5]/v.height}})}
 
-async function overlay(p,i){const g=p.pgs[i];if(!g||!g.done)return;const E=await getText(p,i);if(!g.done)return;const H=g.h,W=g.w;
+let _tlCtx=null;
+function measureTlWidth(txt,fs){if(!_tlCtx){const cv=document.createElement('canvas');_tlCtx=cv.getContext('2d')}
+_tlCtx.font=`${fs}px Inter,system-ui,-apple-system,"Segoe UI",sans-serif`;return _tlCtx.measureText(txt).width}
 
-g.tl.innerHTML=E.map(e=>{const[a,b,c,d]=mp(p.rot,e);return`<span style="left:${a*100}%;top:${b*100}%;width:${(c-a)*100}%;height:${(d-b)*100}%;font-size:${Math.max(4,Math.min((d-b)*H,(c-a)*W))*.9}px">${esc(e.t)}</span>`}).join('');hits(p,i)}
+function buildBridgedOverlayItems(E){
+if(!E||!E.length)return[];
+const out=[];
+for(let k=0;k<E.length;k++){
+const cur=Object.assign({},E[k]);
+out.push(cur);
+if(k+1<E.length){
+const nxt=E[k+1];
+const lh=Math.max(cur.y1-cur.y0,nxt.y1-nxt.y0);
+const cy0=(cur.y0+cur.y1)/2,cy1=(nxt.y0+nxt.y1)/2;
+const sameLine=lh>0&&Math.abs(cy0-cy1)<=lh*.55&&Math.min(cur.y1,nxt.y1)>Math.max(cur.y0,nxt.y0)-lh*.2;
+const gap=nxt.x0-cur.x1;
+if(sameLine&&gap>=-lh*.15&&gap<=lh*2.5){
+if(gap>lh*.06){
+if(!/\s$/.test(cur.t)&&!/^\s/.test(nxt.t)){
+out.push({t:' ',x0:cur.x1,x1:nxt.x0,y0:Math.min(cur.y0,nxt.y0),y1:Math.max(cur.y1,nxt.y1),sp:true});
+}else{
+cur.x1=nxt.x0;
+}
+}else if(gap>0){
+cur.x1=nxt.x0;
+}
+}
+}
+}
+return out;
+}
+
+async function overlay(p,i){const g=p.pgs[i];if(!g||!g.done)return;const E=await getText(p,i);if(!g.done)return;const H=g.h,W=g.w;
+const items=buildBridgedOverlayItems(E);
+const horiz=p.rot%180===0;
+g.tl.innerHTML=items.map(e=>{
+const[a,b,c,d]=mp(p.rot,e);
+const tw=(c-a)*W,th=(d-b)*H;
+const fs=Math.max(4,(horiz?th:Math.min(th,tw))*.9);
+const cls=e.sp?' class="tl-sp"':'';
+if(horiz&&tw>0.5){
+const aw=measureTlWidth(e.t,fs);
+if(aw>0.2){
+const sx=tw/aw;
+if(sx>=0.05&&sx<=12){
+return`<span${cls} style="left:${a*100}%;top:${b*100}%;width:${aw}px;height:${(d-b)*100}%;font-size:${fs}px;transform:scaleX(${sx});transform-origin:0 0">${esc(e.t)}</span>`;
+}
+}
+}
+return`<span${cls} style="left:${a*100}%;top:${b*100}%;width:${(c-a)*100}%;height:${(d-b)*100}%;font-size:${fs}px">${esc(e.t)}</span>`;
+}).join('');hits(p,i)}
 
 function hits(p,i){if(!p.pgs[i])return;let html='';for(let k=0;k<p.hits.length;k++){const h=p.hits[k];if(h.p!==i)continue;const cls=k===p.cur?'c':'';for(const b of h.boxes){const[a,t,c,d]=mp(p.rot,b);html+=`<b class="${cls}" style="left:${a*100}%;top:${t*100}%;width:${(c-a)*100}%;height:${(d-t)*100}%"></b>`}}p.pgs[i].hl.innerHTML=html}
 
@@ -2998,10 +3048,17 @@ function getActiveTextSelection(){
 const sel=window.getSelection();
 if(!sel||sel.isCollapsed||!sel.rangeCount)return null;
 const range=sel.getRangeAt(0);
-const el=range.commonAncestorContainer.nodeType===1?range.commonAncestorContainer:range.commonAncestorContainer.parentElement;
-const tl=el&&el.closest('.tl');if(!tl)return null;
-const pe=tl.closest('.pane');if(!pe||!T)return null;
+const toElem=n=>n?(n.nodeType===1?n:n.parentElement):null;
+const el=toElem(range.commonAncestorContainer),sEl=toElem(range.startContainer),eEl=toElem(range.endContainer);
+const pe=(sEl&&sEl.closest('.pane'))||(eEl&&eEl.closest('.pane'))||(el&&el.closest('.pane'));
+if(!pe||!T)return null;
 const p=T.P.find(x=>x.el===pe);if(!p||p.tool)return null;
+const inTl=(sEl&&sEl.closest('.tl'))||(eEl&&eEl.closest('.tl'))||(el&&el.closest('.tl'));
+if(!inTl){
+let hit=false;
+try{hit=$$('.tl',pe).some(tl=>range.intersectsNode(tl))}catch(_){}
+if(!hit)return null;
+}
 return{sel,range,p};
 }
 
@@ -3012,17 +3069,27 @@ const br=info.range.getBoundingClientRect();
 if(br.width<1&&br.height<1){hideSelPopup();return}
 sp.classList.add('on');
 const w=sp.offsetWidth||210,h=sp.offsetHeight||34;
+const minTop=B_.classList.contains('tabs-on')?42:8;
 const left=Math.max(8,Math.min(innerWidth-w-8,br.left+br.width/2-w/2));
-const top=br.top-h-8>=8?br.top-h-8:Math.min(innerHeight-h-8,br.bottom+8);
+const rawTop=br.top-h-8>=minTop?br.top-h-8:Math.min(innerHeight-h-8,br.bottom+8);
+const top=Math.max(minTop,Math.min(innerHeight-h-8,rawTop));
 sp.style.left=left+'px';sp.style.top=top+'px';
 }
 
 function highlightSelection(color){
 const info=getActiveTextSelection();if(!info)return;
 const{sel,range,p}=info,col=color||p.hlCol||'#ffe600';
+if(color){
+p.hlCol=color;
+if(p.tool==='hl'){
+$$('.cl',p.el).forEach(x=>x.value=color);
+const d=$('#dcol');if(d&&p===A())d.value=color;
+if(dkOn()&&T){const kc=$(`#dkc .dcd[data-p="${T.P.indexOf(p)}"] .k-c`);if(kc)kc.value=color}
+}
+}
 const rects=[...range.getClientRects()].filter(r=>r.width>1&&r.height>1);
 if(!rects.length)return;
-const touched=new Set();
+const touched=new Set(),horiz=p.rot%180===0;
 let pushed=0;
 for(const g of p.pgs){
 if(!g.done)continue;
@@ -3036,16 +3103,80 @@ if(lx1-lx0<1||ly1-ly0<1)continue;
 boxes.push({lx0,lx1,ly0,ly1});
 }
 if(!boxes.length)continue;
+const lines=[];
+if(horiz){
+boxes.sort((a,b)=>(a.ly0+a.ly1)-(b.ly0+b.ly1)||a.lx0-b.lx0);
+for(const b of boxes){
+const bh=b.ly1-b.ly0,cy=(b.ly0+b.ly1)/2;
+const ln=lines[lines.length-1];
+if(ln&&Math.abs(cy-ln.cy)<=Math.max(bh,ln.h)*.55&&Math.min(b.ly1,ln.ly1)>Math.max(b.ly0,ln.ly0)-Math.max(bh,ln.h)*.25){
+ln.lx0=Math.min(ln.lx0,b.lx0);ln.lx1=Math.max(ln.lx1,b.lx1);
+ln.ly0=Math.min(ln.ly0,b.ly0);ln.ly1=Math.max(ln.ly1,b.ly1);
+ln.h=ln.ly1-ln.ly0;ln.cy=(ln.ly0+ln.ly1)/2;
+}else{
+lines.push({lx0:b.lx0,lx1:b.lx1,ly0:b.ly0,ly1:b.ly1,h:bh,cy});
+}
+}
+}else{
+boxes.sort((a,b)=>(a.lx0+a.lx1)-(b.lx0+b.lx1)||a.ly0-b.ly0);
+for(const b of boxes){
+const bw=b.lx1-b.lx0,cx=(b.lx0+b.lx1)/2;
+const ln=lines[lines.length-1];
+if(ln&&Math.abs(cx-ln.cx)<=Math.max(bw,ln.w)*.55&&Math.min(b.lx1,ln.lx1)>Math.max(b.lx0,ln.lx0)-Math.max(bw,ln.w)*.25){
+ln.lx0=Math.min(ln.lx0,b.lx0);ln.lx1=Math.max(ln.lx1,b.lx1);
+ln.ly0=Math.min(ln.ly0,b.ly0);ln.ly1=Math.max(ln.ly1,b.ly1);
+ln.w=ln.lx1-ln.lx0;ln.cx=(ln.lx0+ln.lx1)/2;
+}else{
+lines.push({lx0:b.lx0,lx1:b.lx1,ly0:b.ly0,ly1:b.ly1,w:bw,cx});
+}
+}
+}
+const txtItems=p.txt[g.i];
+if(Array.isArray(txtItems)&&txtItems.length){
+const mapped=txtItems.map(e=>{const[a,b,c,d]=mp(p.rot,e);return{ix0:a*R.width,iy0:b*R.height,ix1:c*R.width,iy1:d*R.height}});
+for(const ln of lines){
+if(horiz){
+const matches=mapped.filter(m=>{
+const mh=m.iy1-m.iy0,lh=ln.ly1-ln.ly0;
+const vOv=Math.min(m.iy1,ln.ly1)-Math.max(m.iy0,ln.ly0);
+const hOv=Math.min(m.ix1,ln.lx1)-Math.max(m.ix0,ln.lx0);
+return vOv>Math.min(mh,lh)*.25&&hOv>1;
+});
+if(matches.length){
+matches.sort((a,b)=>a.ix0-b.ix0);
+ln.ly0=Math.min(...matches.map(m=>m.iy0));
+ln.ly1=Math.max(...matches.map(m=>m.iy1));
+const first=matches[0],last=matches[matches.length-1];
+if(ln.lx0<=first.ix0+3)ln.lx0=Math.min(ln.lx0,first.ix0);
+if(ln.lx1>=last.ix1-3)ln.lx1=Math.max(ln.lx1,last.ix1);
+}
+}else{
+const matches=mapped.filter(m=>{
+const mw=m.ix1-m.ix0,lw=ln.lx1-ln.lx0;
+const hOv=Math.min(m.ix1,ln.lx1)-Math.max(m.ix0,ln.lx0);
+const vOv=Math.min(m.iy1,ln.ly1)-Math.max(m.iy0,ln.ly0);
+return hOv>Math.min(mw,lw)*.25&&vOv>1;
+});
+if(matches.length){
+matches.sort((a,b)=>a.iy0-b.iy0);
+ln.lx0=Math.min(...matches.map(m=>m.ix0));
+ln.lx1=Math.max(...matches.map(m=>m.ix1));
+const first=matches[0],last=matches[matches.length-1];
+if(ln.ly0<=first.iy0+3)ln.ly0=Math.min(ln.ly0,first.iy0);
+if(ln.ly1>=last.iy1-3)ln.ly1=Math.max(ln.ly1,last.iy1);
+}
+}
+}
+}
 if(!pushed){pushHist(p);pushed=1}
 const list=p.an[g.i]=p.an[g.i]||[];
-for(const b of boxes){
-const w=b.lx1-b.lx0,h=b.ly1-b.ly0;
-if(w>=h){
+for(const b of lines){
+if(horiz){
 const p0=iv(p.rot,b.lx0/R.width,(b.ly0+b.ly1)/2/R.height),p1=iv(p.rot,b.lx1/R.width,(b.ly0+b.ly1)/2/R.height);
-list.push({c:col,h:true,w:Math.max(4,h)/R.width,p:[p0,p1]});
+list.push({c:col,h:true,w:Math.max(4,b.ly1-b.ly0)/R.width,p:[p0,p1]});
 }else{
 const p0=iv(p.rot,(b.lx0+b.lx1)/2/R.width,b.ly0/R.height),p1=iv(p.rot,(b.lx0+b.lx1)/2/R.width,b.ly1/R.height);
-list.push({c:col,h:true,w:Math.max(4,w)/R.width,p:[p0,p1]});
+list.push({c:col,h:true,w:Math.max(4,b.lx1-b.lx0)/R.width,p:[p0,p1]});
 }
 }
 touched.add(g.i);
@@ -3059,8 +3190,8 @@ B_.classList.remove('tlong');
 hideSelPopup();
 }
 
-let selPopT=0;
-document.addEventListener('selectionchange',()=>{clearTimeout(selPopT);selPopT=setTimeout(updateSelPopup,40)});
+let selPopT=0,dtSelDragging=0;
+document.addEventListener('selectionchange',()=>{if(dtSelDragging)return;clearTimeout(selPopT);selPopT=setTimeout(updateSelPopup,40)});
 $('#sel-pop').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation()});
 $('#sel-pop').addEventListener('mousedown',e=>{e.preventDefault();e.stopPropagation()});
 $('#sel-hl').onclick=()=>{const info=getActiveTextSelection();highlightSelection(info&&info.p.hlCol)};
@@ -4075,7 +4206,7 @@ const CMDS=[
 
 ].map(([id,g,l,k,r])=>({id,g,l,k,r}));
 
-const FIXED=[['Scroll','↑ ↓ PgUp PgDn Space'],['Pan sideways (zoomed)','← →'],['1-finger slide (touch)','Smooth scroll & 2D pan'],['Long-press text (touch)','Hold 450ms to select & highlight'],['2-finger slide / pinch','2D pan & pinch-zoom on any screen'],['2-finger double-tap','Full-screen / restore PDF pane'],['Zoom at cursor','Ctrl + wheel / pinch'],['Double-tap (1 finger)','Smooth zoom in / out'],['Straight line / square / 45°','Shift + drag'],['Next / previous match','Enter / Shift+Enter'],['Close menu, search or tool','Esc'],['Rename tab','Double-click tab'],['Close tab','Middle-click tab'],['Reset pane sizes','Double-click divider']];
+const FIXED=[['Scroll','↑ ↓ PgUp PgDn Space'],['Pan sideways (zoomed)','← →'],['1-finger slide (touch)','Smooth scroll & 2D pan'],['Long-press text (touch)','Hold 450ms to select & highlight'],['2-finger slide / pinch','2D pan & pinch-zoom on any screen'],['2-finger double-tap','Full-screen / restore PDF pane'],['Zoom at cursor','Ctrl + wheel / pinch'],['Double-tap (1 finger)','Double-tap & drag to select text & highlight'],['Straight line / square / 45°','Shift + drag'],['Next / previous match','Enter / Shift+Enter'],['Close menu, search or tool','Esc'],['Rename tab','Double-click tab'],['Close tab','Middle-click tab'],['Reset pane sizes','Double-click divider']];
 
 let KB=Object.fromEntries(CMDS.map(c=>[c.id,c.k]));Object.entries(LS.get('sv2_keys',{})).forEach(([k,v])=>{if(k in KB)KB[k]=v});
 
@@ -4419,7 +4550,7 @@ const a=document.activeElement;a&&a.blur&&a.blur()}
 
 addEventListener('keydown',e=>{
 
-if(e.key==='Alt'&&!altHeld){altHeld=true;if(T)T.P.forEach(syncPanCursor)}
+if(e.key==='Alt'&&!altHeld){altHeld=true;B_.classList.add('msel');if(T)T.P.forEach(syncPanCursor)}
 
 const activeModal=$('#exp').classList.contains('on')?$('#exp'):$('#pal').classList.contains('on')?$('#pal'):$('#libpanel').classList.contains('on')?$('#libpanel'):null;
 
@@ -4695,11 +4826,191 @@ const onBars=(sc,e)=>{const r=sc.getBoundingClientRect();return e.clientX-r.left
 
 const toEl=t=>t&&t.target?(t.target instanceof Element?t.target:t.target.parentElement):null;
 
-const hasActiveTouchGesture=()=>[...touchOwner.values()].some(p=>{const m=getGS(p).mode;return m==='pan1'||m==='tf'});
+const hasActiveTouchGesture=()=>[...touchOwner.values()].some(p=>{const m=getGS(p).mode;return m==='pan1'||m==='tf'||m==='dtselect'});
 
 const clearLP=st=>{if(st&&st.lpTimer){clearTimeout(st.lpTimer);st.lpTimer=0}};
 
+const clearDtScroll=st=>{if(st){st.dtScrollVy=0;if(st.dtScrollRaf){cancelAnimationFrame(st.dtScrollRaf);st.dtScrollRaf=0}}};
+
+const syncDtDragging=()=>{dtSelDragging=[...touchOwner.values()].some(p=>getGS(p).mode==='dtselect')?1:0};
+
 const clearLongSel=()=>{if(B_.classList.contains('tlong')){B_.classList.remove('tlong');try{window.getSelection()?.removeAllRanges()}catch(_){}hideSelPopup()}};
+
+function cmpDomPos(n1,o1,n2,o2){
+if(n1===n2)return o1-o2;
+const r1=document.createRange(),r2=document.createRange();
+r1.setStart(n1,o1);r1.collapse(true);
+r2.setStart(n2,o2);r2.collapse(true);
+return r1.compareBoundaryPoints(Range.START_TO_START,r2);
+}
+
+function wordBoundsAtCaret(node,offset){
+const text=node.textContent||'';
+const isWord=ch=>/[\p{L}\p{N}_'-]/u.test(ch);
+const off=Math.max(0,Math.min(offset,text.length));
+let s=off,e=off;
+const idx=(off<text.length&&isWord(text[off]))?off:(off>0&&isWord(text[off-1]))?off-1:-1;
+if(idx>=0){
+s=idx;while(s>0&&isWord(text[s-1]))s--;
+e=idx+1;while(e<text.length&&isWord(text[e]))e++;
+}else{
+const nidx=(off<text.length&&/\S/.test(text[off]))?off:(off>0&&/\S/.test(text[off-1]))?off-1:-1;
+if(nidx>=0){s=nidx;while(s>0&&/\S/.test(text[s-1]))s--;e=nidx+1;while(e<text.length&&/\S/.test(text[e]))e++}
+else{s=0;e=text.length}
+}
+return{startNode:node,startOffset:s,endNode:node,endOffset:e};
+}
+
+function pageIndexAtClientY(p,y){
+if(!p||!p.pgs.length)return -1;
+let best=-1,bestD=Infinity;
+for(let i=0;i<p.pgs.length;i++){
+const g=p.pgs[i];if(!g||!g.el)continue;
+const r=g.el.getBoundingClientRect();
+if(r.height<=0)continue;
+const d=y<r.top?r.top-y:(y>r.bottom?y-r.bottom:0);
+if(d===0)return i;
+if(d<bestD){bestD=d;best=i}
+}
+return best;
+}
+
+function caretAtPointInPane(p,x,y,skipSp=false){
+try{
+let node=null,offset=0;
+if(document.caretPositionFromPoint){
+const pos=document.caretPositionFromPoint(x,y);
+if(pos){node=pos.offsetNode;offset=pos.offset}
+}else if(document.caretRangeFromPoint){
+const rg=document.caretRangeFromPoint(x,y);
+if(rg){node=rg.startContainer;offset=rg.startOffset}
+}
+if(node&&node.nodeType===3){
+const sp=node.parentElement;
+if(sp&&sp.closest('.tl')&&p.el.contains(sp)&&(!skipSp||!sp.classList.contains('tl-sp'))){
+const sr=sp.getBoundingClientRect();
+if(x>=sr.left-10&&x<=sr.right+10&&y>=sr.top-10&&y<=sr.bottom+10)return{node,offset};
+}
+}
+}catch(_){}
+let bestG=null,bestGd=Infinity;
+for(const g of p.pgs){
+if(!g.done||!g.tl||!g.tl.firstElementChild)continue;
+const r=g.el.getBoundingClientRect();
+if(r.height<=0)continue;
+const d=y<r.top?r.top-y:(y>r.bottom?y-r.bottom:0);
+if(d<bestGd){bestGd=d;bestG=g;if(d===0)break}
+}
+if(!bestG)return null;
+const spans=bestG.tl.children,horiz=p.rot%180===0;
+const cands=[];let minPrim=Infinity;
+for(let k=0;k<spans.length;k++){
+const sp=spans[k];
+if(skipSp&&sp.classList.contains('tl-sp'))continue;
+const r=sp.getBoundingClientRect();
+if(r.width<=0&&r.height<=0)continue;
+const dy=y<r.top?r.top-y:(y>r.bottom?y-r.bottom:0);
+const dx=x<r.left?r.left-x:(x>r.right?x-r.right:0);
+const prim=horiz?dy:dx,sec=horiz?dx:dy;
+if(prim<minPrim)minPrim=prim;
+cands.push({sp,r,prim,sec});
+}
+if(!cands.length)return null;
+let best=null;
+for(const c of cands){
+if(c.prim>minPrim+4)continue;
+if(!best||c.sec<best.sec||(c.sec===best.sec&&c.prim<best.prim))best=c;
+}
+if(!best)return null;
+let tn=best.sp.firstChild;
+while(tn&&tn.nodeType!==3)tn=tn.firstChild;
+if(!tn)return null;
+const len=(tn.textContent||'').length,br=best.r;
+if(!len||x<=br.left)return{node:tn,offset:0};
+if(x>=br.right)return{node:tn,offset:len};
+let lo=0,hi=len;
+const rg=document.createRange();
+while(lo<hi){
+const mid=(lo+hi)>>1;
+rg.setStart(tn,mid);rg.setEnd(tn,mid+1);
+const cr=rg.getBoundingClientRect();
+const cx=cr.width>0?(cr.left+cr.right)/2:cr.left;
+if(x<cx)hi=mid;else lo=mid+1;
+}
+return{node:tn,offset:lo};
+}
+
+function startDtSelection(p,st,x,y){
+const pgIdx=pageIndexAtClientY(p,y);
+st.dtPage=pgIdx;
+st.dtNoText=false;
+st.dtAnchor=null;
+if(pgIdx>=0){
+const g=p.pgs[pgIdx],txt=p.txt[pgIdx];
+if(g&&(!txt||!txt.length)){
+if(p.pdf&&!txt&&g.done)overlay(p,pgIdx);
+st.dtNoText=true;
+try{window.getSelection()?.removeAllRanges()}catch(_){}
+return false;
+}
+}
+const c=caretAtPointInPane(p,x,y,true)||caretAtPointInPane(p,x,y,false);
+if(!c)return false;
+const wb=wordBoundsAtCaret(c.node,c.offset);
+st.dtAnchor=wb;
+try{
+const rg=document.createRange();
+rg.setStart(wb.startNode,wb.startOffset);
+rg.setEnd(wb.endNode,wb.endOffset);
+const sel=window.getSelection();
+sel.removeAllRanges();
+sel.addRange(rg);
+}catch(_){return false}
+return true;
+}
+
+function extendDtSelection(p,st,x,y){
+if(!st.dtAnchor){if(!startDtSelection(p,st,st.sx,st.sy))return}
+const a=st.dtAnchor;
+if(!a||!a.startNode||!a.startNode.isConnected)return;
+const focus=caretAtPointInPane(p,x,y,false);
+if(!focus||!focus.node||!focus.node.isConnected)return;
+try{
+let sN=a.startNode,sO=a.startOffset,eN=a.endNode,eO=a.endOffset;
+if(cmpDomPos(focus.node,focus.offset,a.startNode,a.startOffset)<0){
+sN=focus.node;sO=focus.offset;eN=a.endNode;eO=a.endOffset;
+}else if(cmpDomPos(focus.node,focus.offset,a.endNode,a.endOffset)>0){
+sN=a.startNode;sO=a.startOffset;eN=focus.node;eO=focus.offset;
+}
+const rg=document.createRange();
+rg.setStart(sN,sO);rg.setEnd(eN,eO);
+const sel=window.getSelection();
+sel.removeAllRanges();
+sel.addRange(rg);
+}catch(_){}
+}
+
+function updateDtAutoScroll(p,st){
+const sr=p.sc.getBoundingClientRect(),edge=Math.min(44,sr.height*.14);
+let vy=0;
+if(st.dtY<sr.top+edge&&p.sc.scrollTop>0)vy=-Math.max(1.5,((sr.top+edge-st.dtY)/Math.max(1,edge))*7.5);
+else if(st.dtY>sr.bottom-edge&&p.sc.scrollTop<p.sc.scrollHeight-p.sc.clientHeight)vy=Math.max(1.5,((st.dtY-(sr.bottom-edge))/Math.max(1,edge))*7.5);
+st.dtScrollVy=vy;
+if(vy&&!st.dtScrollRaf){
+let prev=performance.now();
+const tick=now=>{
+st.dtScrollRaf=0;
+if(st.mode!=='dtselect'||!st.dtScrollVy)return;
+const dt=Math.min(32,Math.max(1,now-prev));prev=now;
+const cl=clampScroll(p,p.sc.scrollLeft,p.sc.scrollTop+st.dtScrollVy*(dt/16.6667));
+if(cl.y!==p.sc.scrollTop){p.sc.scrollTop=cl.y;extendDtSelection(p,st,st.dtX,st.dtY)}
+if(st.mode==='dtselect'&&st.dtScrollVy)st.dtScrollRaf=requestAnimationFrame(tick);
+};
+st.dtScrollRaf=requestAnimationFrame(tick);
+}else if(!vy){
+clearDtScroll(st);
+}
+}
 
 function isTouchNearSelection(x,y){
 try{
@@ -4962,6 +5273,8 @@ if(Math.hypot(vx,vy)>.12)glide(p,vx,vy);
 
 function onTouchStart(e){
 
+B_.classList.remove('msel');
+
 if(performance.now()-dockDismissedAt<80){if(e.cancelable)e.preventDefault();return}
 
 if(dkOn()){
@@ -5006,7 +5319,7 @@ for(const p of affected){
 
 const st=getGS(p),cnt=st.touches.size;
 
-clearLP(st);
+clearLP(st);clearDtScroll(st);
 
 setAct(p);stopInr(p);stopAnim(p);
 
@@ -5030,15 +5343,24 @@ clearLongSel();
 lastTap={t:0,x:0,y:0,p:null};
 }
 
+st.dt=!p.tool&&lastTap.p===p&&e.timeStamp-lastTap.t<DT_MS&&Math.hypot(pt.x-lastTap.x,pt.y-lastTap.y)<DT_PX;
+
+if(st.dt){
+lastTap={t:0,x:0,y:0,p:null};
+if(e.cancelable)e.preventDefault();
+p.sc.classList.remove('panning');
+st.mode='dtselect';st.sx=pt.x;st.sy=pt.y;st.dtX=pt.x;st.dtY=pt.y;st.moved=false;st.t0=e.timeStamp;st.tfTap=null;st.vel=[];
+hideSelPopup();
+B_.classList.add('tlong');
+startDtSelection(p,st,pt.x,pt.y);
+continue;
+}
+
 st.mode='pan1';st.sx=pt.x;st.sy=pt.y;st.sl=p.sc.scrollLeft;st.st=p.sc.scrollTop;
 
 st.moved=false;st.t0=e.timeStamp;st.tfTap=null;st.vel=[{t:e.timeStamp,x:pt.x,y:pt.y}];
 
-st.dt=lastTap.p===p&&e.timeStamp-lastTap.t<DT_MS&&Math.hypot(pt.x-lastTap.x,pt.y-lastTap.y)<DT_PX;
-
-if(st.dt&&e.cancelable)e.preventDefault();
-
-if(!p.tool&&!st.dt&&el&&el.closest('.pg')){
+if(!p.tool&&el&&el.closest('.pg')){
 const tx=pt.x,ty=pt.y;
 st.lpTimer=setTimeout(()=>{
 st.lpTimer=0;
@@ -5051,6 +5373,8 @@ selectWordAtPoint(tx,ty);
 }
 
 }else if(cnt>=2){
+
+st.dt=false;st.dtAnchor=null;st.dtPage=-1;st.dtNoText=false;clearDtScroll(st);
 
 clearLongSel();
 
@@ -5077,6 +5401,8 @@ if(e.cancelable)e.preventDefault();
 }
 
 }
+
+syncDtDragging();
 
 }
 
@@ -5105,6 +5431,24 @@ for(const p of affected){
 const st=getGS(p);
 
 if(st.mode==='draw'||st.mode==='select'||st.mode==='tsel')continue;
+
+if(st.mode==='dtselect'){
+
+if(e.cancelable)e.preventDefault();
+
+const pt=[...st.touches.values()][0];if(!pt)continue;
+
+st.dtX=pt.x;st.dtY=pt.y;
+
+if(!st.moved&&Math.hypot(pt.x-st.sx,pt.y-st.sy)>=SLOP_T)st.moved=true;
+
+extendDtSelection(p,st,pt.x,pt.y);
+
+updateDtAutoScroll(p,st);
+
+continue;
+
+}
 
 if(st.mode==='pan1'){
 
@@ -5278,6 +5622,56 @@ st.tfTap=null;
 
 }
 
+}else if(st.mode==='dtselect'){
+
+clearDtScroll(st);
+
+if(rem===0){
+
+if(up&&e.cancelable)e.preventDefault();
+
+lastTap={t:0,x:0,y:0,p:null};
+
+const pgIdx=st.dtPage;
+
+st.mode='idle';st.vel=[];st.dtAnchor=null;st.dtPage=-1;st.dtNoText=false;st.dt=false;
+
+syncDtDragging();
+
+const activeSel=up?getActiveTextSelection():null;
+
+if(activeSel){
+
+clearTimeout(selPopT);updateSelPopup();
+
+}else{
+
+clearLongSel();
+
+if(up&&pgIdx>=0){
+
+const g=p.pgs[pgIdx],txt=p.txt[pgIdx];
+
+if(g&&(!txt||!txt.length)){
+
+if(p.pdf&&!txt){
+
+getText(p,pgIdx).then(items=>{if(!items||!items.length)toast('No selectable text on this page — run OCR first','Run OCR',()=>ocr(p));else overlay(p,pgIdx)});
+
+}else{
+
+toast('No selectable text on this page — run OCR first','Run OCR',()=>ocr(p));
+
+}
+
+}
+
+}
+
+}
+
+}
+
 }else if(st.mode==='pan1'){
 
 if(rem===0){
@@ -5294,19 +5688,11 @@ handleTouchTwoFingerTap(p,tfTap.x,tfTap.y,e.timeStamp);
 
 }else if(up&&!st.moved&&e.timeStamp-st.t0<TAP_MS){
 
-if(st.dt){lastTap={t:0,x:0,y:0,p:null};try{window.getSelection()?.removeAllRanges()}catch(_){}
+try{const sel=window.getSelection();if(sel&&sel.isCollapsed)sel.removeAllRanges()}catch(_){}
 
-const r=p.sc.getBoundingClientRect(),fw=fitScale(p,'w'),fp=fitScale(p,'p');
+lastTap={t:e.timeStamp,x:st.sx,y:st.sy,p};
 
-if(isZoomedIn(p)||p.scale>fw*1.12){const targetFit=p.prevFit==='p'?'p':'w';tween(p,targetFit==='p'?fp:fw,targetFit)}
-
-else{p.prevFit=p.fit||'w';tween(p,Math.min(8,Math.max(fw*2.3,p.scale*2.3)),null,st.sx-r.left,st.sy-r.top)}}
-
-else{try{const sel=window.getSelection();if(sel&&sel.isCollapsed)sel.removeAllRanges()}catch(_){}
-
-lastTap={t:e.timeStamp,x:st.sx,y:st.sy,p}}}
-
-else if(up&&st.moved){launchVelocityGlide(p,st.vel,e.timeStamp,1,90)}
+}else if(up&&st.moved){launchVelocityGlide(p,st.vel,e.timeStamp,1,90)}
 
 st.mode='idle';st.vel=[];
 
@@ -5323,6 +5709,8 @@ st.mode='idle';st.tfTap=null;st.vel=[];
 }
 
 }
+
+syncDtDragging();
 
 }
 
@@ -5383,6 +5771,10 @@ return true;
 function onMouseDown(e){
 
 if(e.pointerType!=='mouse')return;
+
+B_.classList.add('msel');
+
+if(!(e.target instanceof Element&&e.target.closest('#sel-pop')))B_.classList.remove('tlong');
 
 if(e.button===2){lastSecondaryDownAt=performance.now();checkTrackpadTwoFingerDoubleTap(e,false);return}
 
@@ -5450,7 +5842,11 @@ stage.addEventListener('pointerdown',onMouseDown,true);
 
 stage.addEventListener('pointermove',e=>{if(M.p||e.pointerType!=='mouse')return;
 
+if(!hasActiveTouchGesture())B_.classList.add('msel');
+
 const sc=e.target.closest&&e.target.closest('.sc');if(!sc)return;const p=paneOf(sc);if(p)sc.classList.toggle('pan',wantPan(p,e))},{passive:true});
+
+addEventListener('pointerup',e=>{if(e.pointerType!=='mouse'||M.p)return;if(e.target instanceof Element&&e.target.closest('#sel-pop'))return;clearTimeout(selPopT);updateSelPopup()},true);
 
 addEventListener('mousedown',e=>{if(M.p)e.preventDefault()},true);
 
@@ -5458,7 +5854,7 @@ addEventListener('selectstart',e=>{if(M.p||(hasActiveTouchGesture()&&!B_.classLi
 
 addEventListener('dragstart',e=>{if(M.p||hasActiveTouchGesture())e.preventDefault()},true);
 
-addEventListener('contextmenu',e=>{if(performance.now()<suppressCtxUntil||checkTrackpadTwoFingerDoubleTap(e,true)){e.preventDefault();e.stopPropagation();return}if((M.p&&M.moved)||(hasActiveTouchGesture()&&!B_.classList.contains('tlong')))e.preventDefault()},true);
+addEventListener('contextmenu',e=>{if(performance.now()<suppressCtxUntil||checkTrackpadTwoFingerDoubleTap(e,true)){e.preventDefault();e.stopPropagation();return}const te=e.target instanceof Element?e.target:e.target&&e.target.parentElement;const touchSelCtx=B_.classList.contains('tlong')&&te&&te.closest('.pg,.tl,#sel-pop')&&e.pointerType!=='mouse';if((M.p&&M.moved)||touchSelCtx||(hasActiveTouchGesture()&&!B_.classList.contains('tlong')))e.preventDefault()},true);
 
 function resetAllGestures(){if(altHeld){altHeld=false;if(T)T.P.forEach(syncPanCursor)}
 
@@ -5466,7 +5862,9 @@ if(M.p){M.p.sc.classList.remove('panning');M.p=null}
 
 clearLongSel();
 
-touchOwner.clear();all().forEach(p=>{const st=getGS(p);clearLP(st);st.touches.clear();st.mode='idle';st.tfTap=null;if(p.pz)commitPinch(p,true);p.sc.classList.remove('panning')})}
+dtSelDragging=0;
+
+touchOwner.clear();all().forEach(p=>{const st=getGS(p);clearLP(st);clearDtScroll(st);st.touches.clear();st.mode='idle';st.tfTap=null;st.dtAnchor=null;st.dtPage=-1;st.dtNoText=false;st.dt=false;if(p.pz)commitPinch(p,true);p.sc.classList.remove('panning')})}
 
 addEventListener('blur',resetAllGestures);
 
